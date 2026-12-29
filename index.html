@@ -523,6 +523,42 @@
     display: block;
   }
 
+  .cap-meter {
+    height: 18px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 6px 0 8px;
+    position: relative;
+  }
+  .cap-meter-fill {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    padding-left: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #FFFFFF;
+    font-variant-numeric: tabular-nums;
+  }
+  .dossier-photo {
+    width: 100%;
+    height: 82px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    display: block;
+  }
+  .dossier-card.dossier-slate {
+    background: var(--slate);
+    color: #F4F7F9;
+    border-color: var(--teal);
+  }
+  .dossier-card.dossier-slate h3 { color: #7AD1CE; }
+  .dossier-card.dossier-slate p { color: #E5EDF4; }
+  .dossier-card.dossier-slate .dossier-meta { border-top-color: rgba(255,255,255,0.16); color: #9CB6CC; }
+
   /* ================= SLIDE 2: SCENARIO ================= */
   .flow-wrap {
     background: var(--surface);
@@ -1243,33 +1279,42 @@
     <div class="slide-body">
       <div class="scene-split">
         <div class="scene-photo-card">
-          <img src="./reservoir_catchment_scene.jpg" alt="Rainfall catchment flowing into reservoir basin with telemetry gauge">
-          <div class="scene-photo-cap">
-            <span><strong style="color:var(--slate);">Hydrological Catchment Flow:</strong> Rainfall x (mm) → V(x) = 0.075x² + 1.25x + 100 → 700 m³ Cap</span>
-            <span class="num" style="color:var(--teal); font-weight:600;">x_max ≈ 81.50 mm</span>
-          </div>
+          <img src="./reservoir_catchment_scene.jpg" alt="Rainfall catchment flowing into reservoir basin with telemetry gauge" style="height:185px;">
+          <svg viewBox="0 0 640 72" width="100%" style="background:#FFFFFF; border-top:1px solid var(--line);" role="img" aria-label="Rainfall to volume system diagram">
+            <rect x="14" y="12" width="170" height="48" rx="4" fill="#F4F7F9" stroke="#0D2238" stroke-width="1.3"/>
+            <text x="99" y="32" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#0D2238" text-anchor="middle">1. Rain Gauge x</text>
+            <text x="99" y="49" font-family="sans-serif" font-size="10.5" fill="#526577" text-anchor="middle">10–130 mm input</text>
+            <text x="200" y="42" font-family="sans-serif" font-size="16" font-weight="700" fill="#0D2238" text-anchor="middle">→</text>
+            <rect x="216" y="12" width="208" height="48" rx="4" fill="#E5F3F2" stroke="#0E7C7B" stroke-width="1.4"/>
+            <text x="320" y="32" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#0E7C7B" text-anchor="middle">2. Quadratic V(x)</text>
+            <text x="320" y="49" font-family="sans-serif" font-size="10.5" fill="#0D2238" text-anchor="middle">0.075x² + 1.25x + 100</text>
+            <text x="440" y="42" font-family="sans-serif" font-size="16" font-weight="700" fill="#0D2238" text-anchor="middle">→</text>
+            <rect x="456" y="12" width="170" height="48" rx="4" fill="#FCECE9" stroke="#C83E2B" stroke-width="1.3"/>
+            <text x="541" y="32" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#C83E2B" text-anchor="middle">3. Cap 700 m³</text>
+            <text x="541" y="49" font-family="sans-serif" font-size="10.5" fill="#7D2114" text-anchor="middle">Safe ≤ 81.50 mm</text>
+          </svg>
         </div>
 
         <div class="var-grid-2x2">
           <div class="var-cell panel-slate">
             <div class="lbl">Independent variable</div>
             <div class="sym"><span class="mvar">x</span> (mm)</div>
-            <p>Cumulative rainfall amount in millimetres, sampled in 10 mm steps from 10 mm to 130 mm.</p>
+            <p>Cumulative rainfall (10–130 mm in 10 mm steps).</p>
           </div>
           <div class="var-cell panel-teal">
             <div class="lbl">Dependent variable</div>
             <div class="sym"><span class="mvar">V</span>(<span class="mvar">x</span>) (m&sup3;)</div>
-            <p>Estimated stored reservoir water volume in cubic metres, growing non-linearly with rainfall.</p>
+            <p>Estimated stored reservoir water volume.</p>
           </div>
           <div class="var-cell panel-amber">
-            <div class="lbl">Initial baseline</div>
+            <div class="lbl">Baseline reserve</div>
             <div class="sym num"><span class="mvar">V</span>(0) = 100 m&sup3;</div>
-            <p>Minimum reserve stored before rainfall begins, represented by constant intercept <span class="mvar">c</span>.</p>
+            <p>Initial volume stored before rainfall (intercept <span class="mvar">c</span>).</p>
           </div>
           <div class="var-cell panel-vermilion">
             <div class="lbl">Storage ceiling</div>
             <div class="sym num">700 m&sup3;</div>
-            <p>Assumed max capacity. Exceeding 700 m&sup3; requires spillway or controlled flood release.</p>
+            <p>Max safe capacity; &gt;700 m&sup3; triggers spillway release.</p>
           </div>
         </div>
       </div>
@@ -1689,15 +1734,14 @@
             <span>Case 1: Interpolation (within safe range)</span>
             <span class="status-pill">Safe storage</span>
           </div>
-          <div style="font-size:13px; color:var(--muted);">Unseen input selected between Obs 5 (50 mm) and Obs 6 (60 mm): <strong style="color:var(--slate);">x = 55 mm</strong></div>
+          <div style="font-size:13px; color:var(--muted);">Unseen input between Obs 5–6: <strong style="color:var(--slate);">x = 55 mm</strong></div>
           <div class="pred-card-val safe">395.63 m&sup3;</div>
+          <div class="cap-meter"><div class="cap-meter-fill" style="width:56.5%; background:var(--teal);">56.5% Capacity</div></div>
           <div class="math-block">
-            V(55) = 0.075(55)&sup2; + 1.25(55) + 100<br>
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 0.075(3,025) + 68.75 + 100<br>
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 226.875 + 68.75 + 100 = <strong>395.625 m&sup3;</strong>
+            V(55) = 0.075(55)&sup2; + 1.25(55) + 100 = 226.875 + 68.75 + 100 = <strong>395.625 m&sup3;</strong>
           </div>
-          <p style="font-size:13.5px; line-height:1.5; margin-top:10px; color:var(--ink);">
-            Uses <strong>56.5%</strong> of the 700 m&sup3; reservoir capacity, leaving <strong>304.38 m&sup3;</strong> of spare buffer. No spillway discharge is required under steady conditions.
+          <p style="font-size:13px; margin-top:8px; color:var(--ink);">
+            Leaves <strong>304.38 m&sup3;</strong> headroom — safe normal operation.
           </p>
         </div>
 
@@ -1707,15 +1751,14 @@
             <span>Case 2: Extrapolation (overflow stress check)</span>
             <span class="status-pill overflow">Overflow alert</span>
           </div>
-          <div style="font-size:13px; color:var(--muted);">Unseen input beyond Table 1 maximum (130 mm): <strong style="color:var(--slate);">x = 140 mm</strong></div>
+          <div style="font-size:13px; color:var(--muted);">Unseen input beyond Table 1: <strong style="color:var(--slate);">x = 140 mm</strong></div>
           <div class="pred-card-val over">1,745.00 m&sup3;</div>
+          <div class="cap-meter"><div class="cap-meter-fill" style="width:100%; background:var(--vermilion);">249.3% Capacity (+1,045.00 m³ Overflow)</div></div>
           <div class="math-block">
-            V(140) = 0.075(140)&sup2; + 1.25(140) + 100<br>
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 0.075(19,600) + 175 + 100<br>
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 1,470 + 175 + 100 = <strong>1,745.00 m&sup3;</strong>
+            V(140) = 0.075(140)&sup2; + 1.25(140) + 100 = 1,470 + 175 + 100 = <strong>1,745.00 m&sup3;</strong>
           </div>
-          <p style="font-size:13.5px; line-height:1.5; margin-top:10px; color:var(--ink);">
-            Exceeds 700 m&sup3; capacity by <strong>1,045.00 m&sup3;</strong> (<strong>249.3%</strong> full). Demands urgent pre-release gate opening and downstream flood warning.
+          <p style="font-size:13px; margin-top:8px; color:var(--ink);">
+            Demands urgent pre-release gate opening &amp; flood warning.
           </p>
         </div>
       </div>
@@ -1754,28 +1797,30 @@
     <div class="slide-body">
       <div class="dossier-grid">
         <div class="dossier-card panel-teal">
+          <img class="dossier-photo" src="./reservoir_catchment_scene.jpg" alt="Catchment rain-gauge telemetry">
           <h3>Operational Usefulness</h3>
-          <p>Translates real-time rain-gauge telemetry into immediate storage-volume estimates without complex numerical simulation. Supports operators in scheduling intake gates, allocating spare flood-buffer headroom, and issuing early warnings well before the 81.50 mm threshold.</p>
-          <div class="dossier-meta">Decision speed: instant evaluation from one sensor input <span class="mvar">x</span></div>
+          <p>Instant volume estimates from rain-gauge input <span class="mvar">x</span>, supporting gate scheduling &amp; early flood readiness before 81.50 mm.</p>
+          <div class="dossier-meta">Instant single-sensor estimation</div>
         </div>
 
-        <div class="dossier-card panel-slate">
+        <div class="dossier-card dossier-slate">
           <h3>Conclusion</h3>
-          <p>The derived quadratic model <span class="mvar">V</span>(<span class="mvar">x</span>) = 0.075<span class="mvar">x</span>&sup2; + 1.25<span class="mvar">x</span> + 100 reproduces every observation in Table 1 with zero residual error and is proven strictly increasing on [0, <span class="mvar">x</span><sub>max</sub>] &approx; [0, 81.50] mm. When paired with the 700 m&sup3; ceiling, it serves as a reliable short-term operational estimator.</p>
-          <div class="dossier-meta">Status: Validated for [100, 700] m&sup3; safe storage envelope</div>
+          <p><span class="mvar">V</span>(<span class="mvar">x</span>) = 0.075<span class="mvar">x</span>&sup2; + 1.25<span class="mvar">x</span> + 100 matches Table 1 with zero residual error and is proven strictly increasing on [0, <span class="mvar">x</span><sub>max</sub>] &approx; [0, 81.50] mm.</p>
+          <div class="dossier-meta">Validated safe envelope: [100, 700] m&sup3;</div>
         </div>
 
         <div class="dossier-card panel-vermilion">
-          <img class="lim-banner" src="./reservoir_spillway_overflow.jpg" alt="Spillway discharge dynamics omitted in cumulative model">
-          <h3>Limitation 1: No Outflow or Spillway Dynamics</h3>
-          <p>The equation assumes strictly cumulative storage with zero discharge, turbine release, or spillway overflow. Consequently, projected volumes above 700 m&sup3; (Table 1 Observations 9–13, plus extrapolation at 140 mm) represent uncontained inflow demand rather than physically held water.</p>
-          <div class="dossier-meta">Affected zone: <span class="mvar">x</span> &gt; 81.50 mm (Obs 9–13 show 820 to 1,530 m&sup3;)</div>
+          <img class="dossier-photo" src="./reservoir_spillway_overflow.jpg" alt="Spillway discharge dynamics omitted in cumulative model">
+          <h3>Limitation 1: No Outflow or Spillway</h3>
+          <p>Assumes cumulative storage with zero release; projections &gt;700 m&sup3; (Obs 9–13, x=140) represent uncontained inflow demand.</p>
+          <div class="dossier-meta">Overflow zone: <span class="mvar">x</span> &gt; 81.50 mm</div>
         </div>
 
         <div class="dossier-card panel-amber">
-          <h3>Limitation 2: Omitted Hydrological Factors</h3>
-          <p>Real catchment storage depends on variables excluded from this single-input model: surface evaporation, soil absorption and antecedent moisture, rainfall intensity versus duration, seasonal vegetation cover, and rain-gauge calibration drift.</p>
-          <div class="dossier-meta">Future upgrade: multivariable model adding evaporation &amp; outflow rate</div>
+          <img class="dossier-photo" src="./reservoir_cover_hero.jpg" alt="Tropical reservoir watershed environmental factors">
+          <h3>Limitation 2: Omitted Factors</h3>
+          <p>Excludes evaporation, soil saturation, rainfall intensity vs. duration, and sensor calibration drift across seasons.</p>
+          <div class="dossier-meta">Next step: add outflow &amp; evaporation terms</div>
         </div>
       </div>
     </div>
