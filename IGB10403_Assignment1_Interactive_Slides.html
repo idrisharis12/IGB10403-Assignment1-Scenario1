@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IGB10403 Assignment 1 — Scenario 1: Reservoir Rainfall &amp; Water Volume Monitoring</title>
+<style>
+  :root {
+    --slate: #0D2238;
+    --slate-mid: #1B3B5A;
+    --slate-soft: #35506B;
+    --ink: #12202E;
+    --muted: #526577;
+    --paper: #F4F7F9;
+    --surface: #FFFFFF;
+    --line: #D3DEE6;
+    --line-strong: #B5C5D2;
+    --teal: #0E7C7B;
+    --teal-soft: #E5F3F2;
+    --teal-border: #A8D5D3;
+    --vermilion: #C83E2B;
+    --vermilion-soft: #FCECE9;
+    --vermilion-border: #E8B4AC;
+    --amber: #B87409;
+    --amber-soft: #FDF5E6;
+    --amber-border: #E6CB95;
+    --sans: "Inter", "Liberation Sans", "DejaVu Sans", system-ui, -apple-system, sans-serif;
+    --math: "Liberation Serif", "DejaVu Serif", Georgia, serif;
+    --mono: "Liberation Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+    --header-h: 52px;
+    --footer-h: 52px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .num { font-variant-numeric: tabular-nums; }
+  .mvar { font-family: var(--math); font-style: italic; font-weight: 500; }
+  .mrm { font-family: var(--math); font-style: normal; }
+
+  /* Top Navigation Bar */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: var(--header-h);
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    z-index: 40;
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--slate);
+    font-weight: 600;
+  }
+
+  .brand-mark {
+    width: 10px;
+    height: 22px;
+    background: linear-gradient(180deg, var(--vermilion) 0%, var(--vermilion) 32%, var(--teal) 32%, var(--teal) 100%);
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .brand-sub {
+    font-weight: 400;
+    color: var(--muted);
+    padding-left: 10px;
+    border-left: 1px solid var(--line);
+  }
+
+  .slide-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .slide-tabs::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  .tab-btn:hover { color: var(--slate); background: var(--paper); }
+  .tab-btn[aria-selected="true"] {
+    background: var(--slate);
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+  .tab-btn:focus-visible, .ctrl-btn:focus-visible, .preset-btn:focus-visible, .filter-btn:focus-visible, .step-btn:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+  }
+
+  /* Deck Stage */
+  .stage {
+    position: fixed;
+    top: var(--header-h);
+    bottom: var(--footer-h);
+    left: 0; right: 0;
+    overflow: hidden;
+    background: var(--paper);
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 26px 40px 20px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    visibility: hidden;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
+  .slide.is-active {
+    visibility: visible;
+    opacity: 1;
+    z-index: 2;
+  }
+
+  .slide-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  .slide-title {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--slate);
+    line-height: 1.18;
+  }
+
+  .slide-tag {
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slide-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Panels — hairline technical instrument frames (no drop-shadow SaaS cards) */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 16px 18px;
+  }
+
+  .panel-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--slate);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .panel-teal { border-left: 3px solid var(--teal); }
+  .panel-vermilion { border-left: 3px solid var(--vermilion); }
+  .panel-amber { border-left: 3px solid var(--amber); }
+  .panel-slate { border-left: 3px solid var(--slate); }
+
+  /* Footer Controls */
+  .footer {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: var(--footer-h);
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    z-index: 40;
+  }
+
+  .progress-track {
+    position: absolute;
+    top: -1px; left: 0; right: 0;
+    height: 3px;
+    background: var(--line);
+  }
+  .progress-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--teal);
+    transform-origin: left center;
+    transform: scaleX(0.111);
+  }
+
+  .footer-meta {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .nav-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ctrl-btn {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--slate);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .ctrl-btn:hover:not(:disabled) { background: var(--paper); border-color: var(--slate-soft); }
+  .ctrl-btn:disabled { opacity: 0.4; cursor: default; }
+  .ctrl-btn.primary {
+    background: var(--slate);
+    color: #FFFFFF;
+    border-color: var(--slate);
+  }
+  .ctrl-btn.primary:hover:not(:disabled) { background: var(--slate-mid); }
+
+  .counter {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--slate);
+    min-width: 56px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ================= SLIDE 1: COVER ================= */
+  .slide-cover {
+    background: var(--slate);
+    color: #F4F7F9;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .cover-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    pointer-events: none;
+  }
+
+  .cover-veil {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(96deg, rgba(13,34,56,0.93) 0%, rgba(13,34,56,0.80) 52%, rgba(13,34,56,0.44) 100%),
+                linear-gradient(180deg, rgba(13,34,56,0.28) 0%, rgba(13,34,56,0.12) 55%, rgba(13,34,56,0.86) 100%);
+    pointer-events: none;
+  }
+
+  .cover-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .cover-inner {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: 44px 56px 40px;
+    gap: 24px;
+  }
+
+  .cover-inst {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.16);
+    font-size: 14px;
+    color: #C7D7E6;
+  }
+
+  .cover-inst strong { color: #FFFFFF; font-weight: 600; }
+
+  .cover-center {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 48px;
+    align-items: center;
+  }
+
+  .cover-kicker {
+    display: inline-block;
+    font-size: 14px;
+    color: #7AD1CE;
+    font-weight: 500;
+    margin-bottom: 14px;
+  }
+
+  .cover-title {
+    font-size: 46px;
+    line-height: 1.08;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: #FFFFFF;
+    max-width: 18ch;
+  }
+
+  .cover-subtitle {
+    margin-top: 18px;
+    font-size: 20px;
+    line-height: 1.4;
+    color: #C7D7E6;
+    max-width: 46ch;
+    font-weight: 400;
+  }
+
+  .cover-eq {
+    margin-top: 28px;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 12px 18px;
+    border-left: 3px solid #7AD1CE;
+    background: rgba(255,255,255,0.06);
+    font-size: 22px;
+    color: #FFFFFF;
+  }
+  .cover-eq span.cap {
+    font-size: 13px;
+    color: #9CB6CC;
+    padding-left: 14px;
+    border-left: 1px solid rgba(255,255,255,0.18);
+  }
+
+  .cover-telemetry-preview {
+    background: rgba(10, 26, 44, 0.72);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 6px;
+    padding: 20px 22px;
+  }
+
+  .cover-footer-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 0.7fr;
+    gap: 40px;
+    padding-top: 22px;
+    border-top: 1px solid rgba(255,255,255,0.16);
+    font-size: 14px;
+  }
+
+  .roster-heading {
+    font-size: 13px;
+    color: #7AD1CE;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .roster-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 28px;
+  }
+
+  .roster-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: #EBF1F5;
+    line-height: 1.3;
+  }
+  .roster-item .sid {
+    font-size: 12px;
+    color: #9CB6CC;
+    font-variant-numeric: tabular-nums;
+  }
+  .lead-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(14, 124, 123, 0.42);
+    border: 1px solid #7AD1CE;
+    color: #D7F5F4;
+    border-radius: 3px;
+    vertical-align: middle;
+  }
+
+  .meta-list {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+    color: #C7D7E6;
+  }
+  .meta-list div strong { color: #FFFFFF; font-weight: 600; margin-right: 6px; }
+
+  /* Scenario imagery frames */
+  .scene-split {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  .scene-photo-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .scene-photo-card img {
+    width: 100%;
+    height: 228px;
+    object-fit: cover;
+    display: block;
+  }
+  .scene-photo-cap {
+    padding: 9px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .var-grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .sim-scene-strip {
+    position: relative;
+    height: 68px;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+  .sim-scene-strip img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 0.25s ease;
+  }
+  .sim-scene-badge {
+    position: absolute;
+    left: 8px; bottom: 6px;
+    background: rgba(13,34,56,0.84);
+    color: #FFFFFF;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 3px;
+  }
+  .pred-banner {
+    width: 100%;
+    height: 92px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    margin-bottom: 10px;
+    display: block;
+  }
+  .lim-banner {
+    width: 100%;
+    height: 76px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--vermilion-border);
+    display: block;
+  }
+
+  /* ================= SLIDE 2: SCENARIO ================= */
+  .flow-wrap {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 14px 20px;
+  }
+
+  .var-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .var-cell {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 12px 14px;
+  }
+  .var-cell .sym {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--slate);
+    margin-bottom: 4px;
+  }
+  .var-cell .lbl {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .var-cell p {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .filter-btn {
+    border: 1px solid var(--line-strong);
+    background: var(--paper);
+    color: var(--slate);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .filter-btn.is-active {
+    background: var(--slate);
+    color: #FFFFFF;
+    border-color: var(--slate);
+  }
+
+  .obs-strip {
+    display: grid;
+    grid-template-columns: repeat(13, 1fr);
+    gap: 6px;
+  }
+  .obs-chip {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 8px 4px;
+    text-align: center;
+    background: var(--paper);
+    font-variant-numeric: tabular-nums;
+  }
+  .obs-chip.safe { border-color: var(--teal-border); background: var(--teal-soft); }
+  .obs-chip.over { border-color: var(--vermilion-border); background: var(--vermilion-soft); }
+  .obs-chip.dimmed { opacity: 0.25; }
+  .obs-chip .oi { font-size: 10px; color: var(--muted); }
+  .obs-chip .ox { font-size: 12.5px; font-weight: 700; color: var(--slate); margin: 2px 0; }
+  .obs-chip .ov { font-size: 11px; color: var(--teal); font-weight: 600; }
+  .obs-chip.over .ov { color: var(--vermilion); }
+
+  /* ================= SLIDE 3: DERIVATION ================= */
+  .grid-derivation {
+    display: grid;
+    grid-template-columns: 0.92fr 1.08fr;
+    gap: 18px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  table.data-table th {
+    background: var(--slate);
+    color: #FFFFFF;
+    font-weight: 600;
+    padding: 7px 8px;
+    text-align: right;
+    font-size: 12px;
+  }
+  table.data-table th:first-child, table.data-table td:first-child { text-align: center; }
+  table.data-table td {
+    padding: 5.5px 8px;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+    color: var(--ink);
+  }
+  table.data-table tr.row-over td {
+    background: var(--vermilion-soft);
+    color: #7D2114;
+  }
+  table.data-table tr.row-pivot td {
+    background: var(--amber-soft);
+    font-weight: 600;
+  }
+  table.data-table td.diff2 {
+    color: var(--teal);
+    font-weight: 700;
+  }
+  table.data-table tr.row-over td.diff2 {
+    color: #7D2114;
+  }
+
+  .step-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .step-btn {
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--slate);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .step-btn:hover { background: var(--paper); }
+  .step-btn.is-active { background: var(--amber); color: #FFFFFF; border-color: var(--amber); }
+
+  .der-steps {
+    display: grid;
+    gap: 9px;
+  }
+  .der-step {
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--line-strong);
+    border-radius: 5px;
+    padding: 10px 13px;
+    background: var(--surface);
+    cursor: pointer;
+  }
+  .der-step.is-focused {
+    border-color: var(--amber-border);
+    border-left-color: var(--amber);
+    background: var(--amber-soft);
+  }
+  .der-step.is-dimmed {
+    opacity: 0.42;
+  }
+  .der-step .st-head {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--slate);
+    margin-bottom: 4px;
+  }
+  .der-step .st-math {
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  .eq-banner {
+    margin-top: 4px;
+    background: var(--slate);
+    color: #FFFFFF;
+    border-radius: 5px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .eq-banner .main-eq {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .eq-banner .verify {
+    font-size: 12px;
+    color: #CBE7E6;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    line-height: 1.4;
+  }
+
+  /* ================= SLIDE 4: DOMAIN & RANGE ================= */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .math-block {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.65;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 12px 14px;
+    color: var(--slate);
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .kpi-box {
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 12px 14px;
+    background: var(--surface);
+  }
+  .kpi-box .k-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .kpi-box .k-val { font-size: 20px; font-weight: 700; color: var(--slate); font-variant-numeric: tabular-nums; }
+  .kpi-box.safe .k-val { color: var(--teal); }
+  .kpi-box.over .k-val { color: var(--vermilion); }
+
+  /* ================= SLIDE 5: DIRECT PROOF ================= */
+  .theorem-bar {
+    background: var(--slate);
+    color: #FFFFFF;
+    border-radius: 6px;
+    padding: 14px 18px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .theorem-bar strong { color: #7AD1CE; }
+
+  .proof-rail {
+    display: grid;
+    gap: 8px;
+  }
+  .proof-step {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 16px;
+    align-items: start;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--teal);
+    border-radius: 5px;
+    padding: 11px 16px;
+    cursor: pointer;
+  }
+  .proof-step.is-focused {
+    border-color: var(--amber-border);
+    border-left-color: var(--amber);
+    background: var(--amber-soft);
+  }
+  .proof-step.is-dimmed { opacity: 0.36; }
+  .proof-step .p-idx {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--slate);
+    padding-top: 2px;
+  }
+  .proof-step .p-body {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .proof-step .p-math {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--slate);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .qed {
+    display: inline-block;
+    margin-left: 6px;
+    color: var(--teal);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  /* ================= SLIDE 6: INTERACTIVE SIMULATOR ================= */
+  .sim-bar {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 12px 18px;
+    display: grid;
+    grid-template-columns: 1.25fr auto 1.15fr;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .slider-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .slider-label-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--slate);
+  }
+
+  input[type="range"].rain-slider {
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--teal) 0%, var(--teal) 58.2%, var(--vermilion) 58.2%, var(--vermilion) 100%);
+    appearance: none;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"].rain-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--slate);
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 0 0 2px var(--slate);
+    cursor: pointer;
+  }
+  input[type="range"].rain-slider::-moz-range-thumb {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--slate);
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 0 0 2px var(--slate);
+    cursor: pointer;
+  }
+
+  .preset-group {
+    display: flex;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .preset-btn {
+    border: 1px solid var(--line-strong);
+    background: var(--paper);
+    color: var(--slate);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 9px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .preset-btn:hover { border-color: var(--slate); }
+  .preset-btn.is-active { background: var(--slate); color: #FFFFFF; border-color: var(--slate); }
+  .preset-btn.warn.is-active { background: var(--vermilion); border-color: var(--vermilion); }
+
+  .telemetry-readout {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    text-align: right;
+  }
+  .readout-item .rl { font-size: 11px; color: var(--muted); }
+  .readout-item .rv {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--slate);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  .readout-item .rv.safe { color: var(--teal); }
+  .readout-item .rv.over { color: var(--vermilion); }
+
+  .sim-canvas-grid {
+    display: grid;
+    grid-template-columns: 0.34fr 0.66fr;
+    gap: 16px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .tank-panel, .graph-panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 3px 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border-radius: 3px;
+    background: var(--teal-soft);
+    color: var(--teal);
+    border: 1px solid var(--teal-border);
+  }
+  .status-pill.overflow {
+    background: var(--vermilion-soft);
+    color: var(--vermilion);
+    border-color: var(--vermilion-border);
+  }
+
+  .tank-svg-wrap, .graph-svg-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tank-svg-wrap svg, .graph-svg-wrap svg {
+    width: 100%;
+    height: 100%;
+    max-height: 390px;
+  }
+
+  .pattern-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .pattern-note {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 9px 12px;
+    font-size: 12px;
+    line-height: 1.42;
+    color: var(--ink);
+  }
+  .pattern-note strong { color: var(--slate); display: block; margin-bottom: 2px; font-size: 12.5px; }
+
+  /* ================= SLIDE 7: PREDICTIONS ================= */
+  .pred-card-val {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    margin: 4px 0 8px;
+  }
+  .pred-card-val.safe { color: var(--teal); }
+  .pred-card-val.over { color: var(--vermilion); }
+
+  .calc-strip {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--amber);
+    border-radius: 6px;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 310px 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .calc-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+  }
+  .calc-input {
+    width: 110px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    padding: 7px 10px;
+    font-family: var(--sans);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--slate);
+    font-variant-numeric: tabular-nums;
+  }
+  .calc-input:focus { outline: 2px solid var(--amber); border-color: var(--amber); }
+
+  .calc-output-work {
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: var(--slate);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ================= SLIDE 8: LIMITATIONS ================= */
+  .dossier-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 16px;
+    flex: 1;
+    min-height: 0;
+  }
+  .dossier-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dossier-card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--slate);
+  }
+  .dossier-card p {
+    font-size: 14px;
+    line-height: 1.58;
+    color: var(--ink);
+  }
+  .dossier-meta {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 12.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ================= SLIDE 9: REFERENCES & SPEAKERS ================= */
+  .apa-list {
+    display: grid;
+    gap: 12px;
+    font-size: 13.5px;
+    line-height: 1.58;
+    color: var(--ink);
+  }
+  .apa-item {
+    padding-left: 28px;
+    text-indent: -28px;
+  }
+  .speaker-bar-chart {
+    display: flex;
+    height: 30px;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    margin: 6px 0 14px;
+  }
+  .sp-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #FFFFFF;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .speaker-rows {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .sp-card {
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 12px 14px;
+    background: var(--paper);
+  }
+  .sp-card .sp-name { font-size: 14px; font-weight: 700; color: var(--slate); }
+  .sp-card .sp-time { font-size: 12px; font-weight: 600; color: var(--teal); margin: 2px 0 5px; font-variant-numeric: tabular-nums; }
+  .sp-card .sp-scope { font-size: 12.5px; color: var(--ink); line-height: 1.45; }
+
+  /* Responsive floor */
+  @media (max-width: 1100px) {
+    .slide { padding: 18px 20px; }
+    .cover-inner { padding: 28px 28px; }
+    .cover-title { font-size: 34px; }
+    .cover-center, .grid-derivation, .sim-canvas-grid, .calc-strip { grid-template-columns: 1fr; }
+    .sim-bar { grid-template-columns: 1fr; gap: 10px; }
+    .var-grid { grid-template-columns: 1fr 1fr; }
+    .obs-strip { grid-template-columns: repeat(7, 1fr); }
+    .brand-sub { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar" aria-label="Presentation navigation">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span>IGB10403 Assignment 1</span>
+    <span class="brand-sub">Scenario 1: Reservoir Monitoring</span>
+  </div>
+  <nav class="slide-tabs" role="tablist" aria-label="Slides">
+    <button class="tab-btn" role="tab" data-go="1" aria-selected="true">1. Cover</button>
+    <button class="tab-btn" role="tab" data-go="2" aria-selected="false">2. Scenario</button>
+    <button class="tab-btn" role="tab" data-go="3" aria-selected="false">3. Derivation</button>
+    <button class="tab-btn" role="tab" data-go="4" aria-selected="false">4. Domain &amp; Range</button>
+    <button class="tab-btn" role="tab" data-go="5" aria-selected="false">5. Direct Proof</button>
+    <button class="tab-btn" role="tab" data-go="6" aria-selected="false">6. Simulator</button>
+    <button class="tab-btn" role="tab" data-go="7" aria-selected="false">7. Predictions</button>
+    <button class="tab-btn" role="tab" data-go="8" aria-selected="false">8. Limitations</button>
+    <button class="tab-btn" role="tab" data-go="9" aria-selected="false">9. References</button>
+  </nav>
+</header>
+
+<main class="stage" id="stage">
+
+  <!-- ==================== SLIDE 1: COVER ==================== -->
+  <section class="slide slide-cover is-active" data-slide="1" aria-label="Slide 1 Cover">
+    <img class="cover-photo" src="./reservoir_cover_hero.jpg" alt="Tropical concrete reservoir dam surrounded by misty hills">
+    <div class="cover-veil" aria-hidden="true"></div>
+    <svg class="cover-bg" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <pattern id="engGrid" width="48" height="48" patternUnits="userSpaceOnUse">
+          <path d="M 48 0 L 0 0 0 48" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <rect width="1440" height="800" fill="url(#engGrid)"/>
+      <!-- Architectural contour curves referencing the reservoir parabola -->
+      <path d="M -40 760 Q 620 690 1480 120" fill="none" stroke="rgba(122,209,206,0.14)" stroke-width="1.5"/>
+      <path d="M -40 790 Q 660 725 1480 210" fill="none" stroke="rgba(122,209,206,0.09)" stroke-width="1"/>
+      <line x1="0" y1="365" x2="1440" y2="365" stroke="rgba(200,62,43,0.22)" stroke-width="1" stroke-dasharray="8 8"/>
+    </svg>
+
+    <div class="cover-inner">
+      <div class="cover-inst">
+        <div><strong>Universiti Kuala Lumpur</strong>, Malaysian Institute of Information Technology (UniKL MIIT)</div>
+        <div class="num">IGB10403 Discrete Mathematics for IT, October 2026 Semester</div>
+      </div>
+
+      <div class="cover-center">
+        <div>
+          <div class="cover-kicker">Assignment 1, Mathematical Functions Applications (10% / 40 Marks)</div>
+          <h1 class="cover-title">Reservoir Rainfall &amp; Water Volume Monitoring</h1>
+          <p class="cover-subtitle">Developing, proving, and simulating a quadratic hydrological model to monitor storage capacity and spillway overflow thresholds.</p>
+          <div class="cover-eq num">
+            <div><span class="mvar">V</span>(<span class="mvar">x</span>) = 0.075<span class="mvar">x</span>&sup2; + 1.25<span class="mvar">x</span> + 100</div>
+            <span class="cap">Max capacity 700 m&sup3; at <span class="mvar">x</span> &approx; 81.50 mm</span>
+          </div>
+        </div>
+
+        <div class="cover-telemetry-preview" aria-label="Model summary curve">
+          <div style="font-size:12px; color:#9CB6CC; margin-bottom:10px; display:flex; justify-content:space-between;">
+            <span>Operational envelope preview</span>
+            <span class="num" style="color:#7AD1CE;">13 Table 1 observations</span>
+          </div>
+          <svg viewBox="0 0 360 210" width="100%" role="img" aria-label="Mini preview of quadratic storage curve">
+            <rect x="38" y="12" width="308" height="170" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.12)"/>
+            <!-- Safe shaded area -->
+            <rect x="38" y="116" width="173" height="66" fill="rgba(14,124,123,0.20)"/>
+            <!-- Capacity line y=700 -->
+            <line x1="38" y1="116" x2="346" y2="116" stroke="#E06D5D" stroke-width="1.3" stroke-dasharray="5 4"/>
+            <text x="44" y="110" fill="#F0A59B" font-size="10" font-family="sans-serif">700 m³ capacity cap</text>
+            <!-- Vertical x_max line -->
+            <line x1="211" y1="116" x2="211" y2="182" stroke="#7AD1CE" stroke-width="1.2" stroke-dasharray="4 4"/>
+            <text x="215" y="176" fill="#7AD1CE" font-size="10" font-family="sans-serif">81.50 mm</text>
+            <!-- Exact parabola curve x in [0,140], y in [0,1800] -->
+            <path id="coverMiniCurve" fill="none" stroke="#7AD1CE" stroke-width="2.5"/>
+            <g id="coverMiniDots"></g>
+            <!-- Axes labels -->
+            <text x="32" y="185" fill="#9CB6CC" font-size="9.5" text-anchor="end">0</text>
+            <text x="32" y="119" fill="#9CB6CC" font-size="9.5" text-anchor="end">700</text>
+            <text x="32" y="18" fill="#9CB6CC" font-size="9.5" text-anchor="end">1800</text>
+            <text x="38" y="198" fill="#9CB6CC" font-size="9.5" text-anchor="middle">0</text>
+            <text x="192" y="198" fill="#9CB6CC" font-size="9.5" text-anchor="middle">70 mm</text>
+            <text x="336" y="198" fill="#9CB6CC" font-size="9.5" text-anchor="middle">140 mm</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="cover-footer-grid">
+        <div>
+          <div class="roster-heading">Group 1, Class L04 (T02) — 4 Members</div>
+          <div class="roster-grid">
+            <div class="roster-item">
+              <span>1. Muhammad Idris Haris Bin Ahmad Ritaudin <span class="lead-tag">Team Lead</span></span>
+              <span class="sid">Student ID: 5222611105</span>
+            </div>
+            <div class="roster-item">
+              <span>2. Syasya Syazwina Binti Mohd Zabidi</span>
+              <span class="sid">Student ID: 5222611156</span>
+            </div>
+            <div class="roster-item">
+              <span>3. Roshazne Elia Binti Mohd Roshidi</span>
+              <span class="sid">Student ID: 5222610221</span>
+            </div>
+            <div class="roster-item">
+              <span>4. Nureen Adilea Binti Mohd Zaini</span>
+              <span class="sid">Student ID: 5222610098</span>
+            </div>
+          </div>
+        </div>
+        <div class="meta-list">
+          <div><strong>Course Leader:</strong> Muhammad Fadil Zaidi</div>
+          <div><strong>Submission Due:</strong> Friday, 1 January 2027 (11:59 PM)</div>
+          <div><strong>Scenario:</strong> Scenario 1 (Reservoir Storage)</div>
+          <div><strong>Video Link:</strong> <span style="color:#9CB6CC;">[Insert 8–10 min recorded link here]</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 2: SCENARIO & VARIABLES ==================== -->
+  <section class="slide" data-slide="2" aria-label="Slide 2 Scenario Overview">
+    <div class="slide-head">
+      <h2 class="slide-title">Scenario 1 Overview, Variables &amp; System Flow</h2>
+      <div class="slide-tag">CLO 2 / PLO 1 &nbsp;|&nbsp; Dataset setup</div>
+    </div>
+    <div class="slide-body">
+      <div class="scene-split">
+        <div class="scene-photo-card">
+          <img src="./reservoir_catchment_scene.jpg" alt="Rainfall catchment flowing into reservoir basin with telemetry gauge">
+          <div class="scene-photo-cap">
+            <span><strong style="color:var(--slate);">Hydrological Catchment Flow:</strong> Rainfall x (mm) → V(x) = 0.075x² + 1.25x + 100 → 700 m³ Cap</span>
+            <span class="num" style="color:var(--teal); font-weight:600;">x_max ≈ 81.50 mm</span>
+          </div>
+        </div>
+
+        <div class="var-grid-2x2">
+          <div class="var-cell panel-slate">
+            <div class="lbl">Independent variable</div>
+            <div class="sym"><span class="mvar">x</span> (mm)</div>
+            <p>Cumulative rainfall amount in millimetres, sampled in 10 mm steps from 10 mm to 130 mm.</p>
+          </div>
+          <div class="var-cell panel-teal">
+            <div class="lbl">Dependent variable</div>
+            <div class="sym"><span class="mvar">V</span>(<span class="mvar">x</span>) (m&sup3;)</div>
+            <p>Estimated stored reservoir water volume in cubic metres, growing non-linearly with rainfall.</p>
+          </div>
+          <div class="var-cell panel-amber">
+            <div class="lbl">Initial baseline</div>
+            <div class="sym num"><span class="mvar">V</span>(0) = 100 m&sup3;</div>
+            <p>Minimum reserve stored before rainfall begins, represented by constant intercept <span class="mvar">c</span>.</p>
+          </div>
+          <div class="var-cell panel-vermilion">
+            <div class="lbl">Storage ceiling</div>
+            <div class="sym num">700 m&sup3;</div>
+            <p>Assumed max capacity. Exceeding 700 m&sup3; requires spillway or controlled flood release.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+        <div class="panel-title" style="margin-bottom:0;">
+          <span>Table 1 observation quick-filter (13 recorded data points)</span>
+          <div class="filter-bar" role="group" aria-label="Filter observations">
+            <button class="filter-btn is-active" data-obsfilter="all">All 13</button>
+            <button class="filter-btn" data-obsfilter="safe">Safe capacity (1–8)</button>
+            <button class="filter-btn" data-obsfilter="over">Exceeds 700 m&sup3; (9–13)</button>
+          </div>
+        </div>
+        <div class="obs-strip" id="obsStrip"></div>
+        <div style="font-size:12.5px; color:var(--muted); display:flex; justify-content:space-between;">
+          <span>Teal tiles stay within 700 m&sup3; storage capacity (120 m&sup3; to 680 m&sup3;).</span>
+          <span>Vermilion tiles exceed 700 m&sup3; (820 m&sup3; to 1,530 m&sup3;), indicating overflow without outflow.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 3: FINITE DIFFERENCES & DERIVATION ==================== -->
+  <section class="slide" data-slide="3" aria-label="Slide 3 Quadratic Derivation">
+    <div class="slide-head">
+      <h2 class="slide-title">Task (a): Finite Differences &amp; Coefficient Derivation</h2>
+      <div class="slide-tag">Rubric: 12 marks (function development)</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid-derivation">
+        <div class="panel" style="display:flex; flex-direction:column; min-height:0;">
+          <div class="panel-title">
+            <span>Table 1: First &amp; second finite differences</span>
+            <span class="num" style="font-size:12px; color:var(--teal); font-weight:600;">Δ²V = 15 m³ constant</span>
+          </div>
+          <div style="flex:1; overflow-y:auto;">
+            <table class="data-table" id="table1Body">
+              <thead>
+                <tr>
+                  <th>Obs</th>
+                  <th>Rainfall x (mm)</th>
+                  <th>Volume V(x) (m&sup3;)</th>
+                  <th>1st Diff ΔV</th>
+                  <th>2nd Diff Δ&sup2;V</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div style="font-size:11.5px; color:var(--muted); margin-top:8px;">
+            Amber rows (1–3) supply the simultaneous system. Vermilion rows (9–13) exceed 700 m&sup3;.
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px; min-height:0;">
+          <div class="panel" style="flex:1; display:flex; flex-direction:column; gap:10px;">
+            <div class="panel-title" style="margin-bottom:0;">
+              <span>Algebraic derivation steps (click a step to highlight)</span>
+              <div class="step-controls">
+                <button class="step-btn is-active" id="derShowAll">All steps</button>
+                <button class="step-btn" id="derPrev">Prev step</button>
+                <button class="step-btn" id="derNext">Next step</button>
+              </div>
+            </div>
+            <div class="der-steps" id="derSteps">
+              <div class="der-step" data-der="1">
+                <div class="st-head">Step 1: Set up simultaneous equations from (10, 120), (20, 155), (30, 205)</div>
+                <div class="st-math">
+                  (1) 100a + 10b + c = 120<br>
+                  (2) 400a + 20b + c = 155<br>
+                  (3) 900a + 30b + c = 205
+                </div>
+              </div>
+              <div class="der-step" data-der="2">
+                <div class="st-head">Step 2: Eliminate c by subtracting adjacent equations</div>
+                <div class="st-math">
+                  (2) − (1):  300a + 10b = 35   [Equation A]<br>
+                  (3) − (2):  500a + 10b = 50   [Equation B]
+                </div>
+              </div>
+              <div class="der-step" data-der="3">
+                <div class="st-head">Step 3: Eliminate b and solve leading coefficient a</div>
+                <div class="st-math">
+                  [B] − [A]:  200a = 15  ⇒  a = 15 / 200 = 0.075  (exact fraction: 3/40)<br>
+                  Cross-check: a = Δ²V / (2 · Δx²) = 15 / (2 · 10²) = 0.075
+                </div>
+              </div>
+              <div class="der-step" data-der="4">
+                <div class="st-head">Step 4: Back-substitute to solve b and c, then verify Table 1</div>
+                <div class="st-math">
+                  In [A]: 300(0.075) + 10b = 35  ⇒  22.5 + 10b = 35  ⇒  b = 1.25 (5/4)<br>
+                  In (1): 7.5 + 12.5 + c = 120   ⇒  c = 100 m³
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="eq-banner">
+            <div class="main-eq"><span class="mvar">V</span>(<span class="mvar">x</span>) = 0.075<span class="mvar">x</span>&sup2; + 1.25<span class="mvar">x</span> + 100</div>
+            <div class="verify">
+              Verified exact across all 13 rows<br>
+              V(10) = 120 · V(80) = 680 · V(130) = 1530 m³
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 4: DOMAIN & RANGE ==================== -->
+  <section class="slide" data-slide="4" aria-label="Slide 4 Domain and Range">
+    <div class="slide-head">
+      <h2 class="slide-title">Task (a): Domain &amp; Range — Empirical vs. Operational</h2>
+      <div class="slide-tag">Finding exact capacity root x_max</div>
+    </div>
+    <div class="slide-body">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Dual-scale comparison: Observed dataset vs. physically safe operating envelope</span>
+          <span style="font-size:12px; color:var(--muted);">Scaled horizontally along rainfall x (0 to 140 mm)</span>
+        </div>
+        <svg viewBox="0 0 1120 185" width="100%" role="img" aria-label="Comparison of empirical and operational domains and ranges">
+          <!-- Axis baseline -->
+          <line x1="160" y1="145" x2="1070" y2="145" stroke="#B5C5D2" stroke-width="1.5"/>
+          <!-- Scale helper: x=0 at 160, x=140 at 1070 => scale = 910/140 = 6.5 px/mm -->
+          <!-- Grid ticks -->
+          <g font-family="sans-serif" font-size="11.5" fill="#526577" text-anchor="middle">
+            <line x1="160" y1="24" x2="160" y2="152" stroke="#D3DEE6"/>
+            <text x="160" y="170">0 mm</text>
+            <line x1="225" y1="24" x2="225" y2="152" stroke="#E4ECF1"/>
+            <text x="225" y="170">10</text>
+            <line x1="420" y1="24" x2="420" y2="152" stroke="#E4ECF1"/>
+            <text x="420" y="170">40</text>
+            <line x1="615" y1="24" x2="615" y2="152" stroke="#E4ECF1"/>
+            <text x="615" y="170">70</text>
+            <line x1="689.7" y1="18" x2="689.7" y2="152" stroke="#C83E2B" stroke-width="1.8" stroke-dasharray="5 4"/>
+            <text x="689.7" y="14" fill="#C83E2B" font-weight="700">x_max ≈ 81.50 mm (700 m³)</text>
+            <line x1="810" y1="24" x2="810" y2="152" stroke="#E4ECF1"/>
+            <text x="810" y="170">100</text>
+            <line x1="1005" y1="24" x2="1005" y2="152" stroke="#E4ECF1"/>
+            <text x="1005" y="170">130</text>
+            <line x1="1070" y1="24" x2="1070" y2="152" stroke="#D3DEE6"/>
+            <text x="1070" y="170">140</text>
+          </g>
+
+          <!-- Bar 1: Observed Table 1 -->
+          <text x="144" y="64" font-family="sans-serif" font-size="13" font-weight="700" fill="#0D2238" text-anchor="end">Empirical Table 1</text>
+          <text x="144" y="80" font-family="sans-serif" font-size="11.5" fill="#526577" text-anchor="end">Obs 1 to Obs 13</text>
+          <rect x="225" y="46" width="464.7" height="34" rx="4" fill="#DDE6ED" stroke="#8FA4B7"/>
+          <rect x="689.7" y="46" width="315.3" height="34" rx="4" fill="#FCECE9" stroke="#C83E2B"/>
+          <text x="457" y="68" font-family="sans-serif" font-size="12" font-weight="600" fill="#0D2238" text-anchor="middle">10 to 80 mm (120 to 680 m³)</text>
+          <text x="847" y="68" font-family="sans-serif" font-size="12" font-weight="700" fill="#9E2A1B" text-anchor="middle">90 to 130 mm (exceeds cap)</text>
+
+          <!-- Bar 2: Safe Operational -->
+          <text x="144" y="116" font-family="sans-serif" font-size="13" font-weight="700" fill="#0E7C7B" text-anchor="end">Safe operational</text>
+          <text x="144" y="132" font-family="sans-serif" font-size="11.5" fill="#526577" text-anchor="end">Enforces 700 m³ cap</text>
+          <rect x="160" y="98" width="529.7" height="34" rx="4" fill="#0E7C7B"/>
+          <text x="425" y="120" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">D_op = [0, x_max] ≈ [0, 81.50] mm    ⇒    R_op = [100, 700] m³</text>
+          <rect x="695" y="98" width="375" height="34" rx="4" fill="none" stroke="#E8B4AC" stroke-dasharray="6 4"/>
+          <text x="882" y="120" font-family="sans-serif" font-size="12" font-weight="600" fill="#C83E2B" text-anchor="middle">Spillway / flood release zone</text>
+        </svg>
+      </div>
+
+      <div class="grid-2" style="flex:1; min-height:0;">
+        <div class="panel panel-slate" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="panel-title">Exact upper bound via quadratic formula</div>
+            <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">Set <span class="mvar">V</span>(<span class="mvar">x</span>) equal to maximum storage capacity (700 m&sup3;) and solve for the non-negative root.</p>
+            <div class="math-block">
+              0.075x² + 1.25x + 100 = 700<br>
+              0.075x² + 1.25x − 600 = 0<br>
+              Multiply by 40: &nbsp;3x² + 50x − 24000 = 0<br><br>
+              x = (−50 ± √(50² − 4(3)(−24000))) / 6<br>
+              x = (−50 ± √290500) / 6<br><br>
+              x_max = (−50 + √290500) / 6 ≈ <strong>81.4968 ≈ 81.50 mm</strong>
+            </div>
+          </div>
+          <p style="font-size:12px; color:var(--muted); margin-top:8px;">The negative root (−98.16 mm) is rejected because rainfall cannot be negative.</p>
+        </div>
+
+        <div class="panel panel-teal" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div class="panel-title">Summary intervals &amp; engineering interpretation</div>
+            <div class="kpi-row">
+              <div class="kpi-box">
+                <div class="k-label">Empirical domain (Table 1)</div>
+                <div class="k-val">[10, 130] mm</div>
+              </div>
+              <div class="kpi-box over">
+                <div class="k-label">Empirical range (Table 1)</div>
+                <div class="k-val">[120, 1,530] m&sup3;</div>
+              </div>
+              <div class="kpi-box safe">
+                <div class="k-label">Safe operational domain D_op</div>
+                <div class="k-val">[0, 81.50] mm</div>
+              </div>
+              <div class="kpi-box safe">
+                <div class="k-label">Safe operational range R_op</div>
+                <div class="k-val">[100, 700] m&sup3;</div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:12px; background:var(--teal-soft); border:1px solid var(--teal-border); border-radius:4px; padding:12px 14px; font-size:13px; line-height:1.5; color:var(--slate);">
+            <strong>Why use x_max symbolically in the proof?</strong><br>
+            Rounding to 81.50 mm yields V(81.50) = 700.04 m&sup3;. Retaining the exact radical x_max = (−50 + √290500)/6 guarantees V(x_max) = 700.00 m&sup3; exactly.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 5: DIRECT PROOF ==================== -->
+  <section class="slide" data-slide="5" aria-label="Slide 5 Direct Proof">
+    <div class="slide-head">
+      <h2 class="slide-title">Task (b): Direct Proof — Monotonicity &amp; Range Relevancy</h2>
+      <div class="slide-tag">Rubric: 6 marks (mathematical proof)</div>
+    </div>
+    <div class="slide-body">
+      <div class="theorem-bar">
+        <strong>Theorem.</strong> Let <span class="mvar">x</span><sub>max</sub> = (&minus;50 + &radic;290500) / 6 &approx; 81.50 mm. For all real <span class="mvar">x</span><sub>1</sub>, <span class="mvar">x</span><sub>2</sub> &isin; [0, <span class="mvar">x</span><sub>max</sub>] with <span class="mvar">x</span><sub>1</sub> &lt; <span class="mvar">x</span><sub>2</sub>, we have <span class="mvar">V</span>(<span class="mvar">x</span><sub>1</sub>) &lt; <span class="mvar">V</span>(<span class="mvar">x</span><sub>2</sub>) (strictly increasing), and for every <span class="mvar">x</span> &isin; [0, <span class="mvar">x</span><sub>max</sub>], 100 &le; <span class="mvar">V</span>(<span class="mvar">x</span>) &le; 700.
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:13px; color:var(--muted);">Direct proof establishes universal validity across every real rainfall input, not merely the 13 discrete sample rows.</span>
+        <div class="step-controls">
+          <button class="step-btn is-active" id="proofShowAll">Full proof</button>
+          <button class="step-btn" id="proofPrev">Prev step</button>
+          <button class="step-btn" id="proofNext">Next step</button>
+        </div>
+      </div>
+
+      <div class="proof-rail" id="proofRail">
+        <div class="proof-step" data-proof="1">
+          <div class="p-idx">Step 1<br><span style="font-weight:400; color:var(--muted);">Setup assumptions</span></div>
+          <div class="p-body">
+            Assume arbitrary real numbers <span class="mvar">x</span><sub>1</sub>, <span class="mvar">x</span><sub>2</sub> &isin; [0, <span class="mvar">x</span><sub>max</sub>] such that <span class="mvar">x</span><sub>1</sub> &lt; <span class="mvar">x</span><sub>2</sub>.
+            <div class="p-math">⇒  x₂ − x₁ &gt; 0   and, because both inputs are non-negative,   x₂ + x₁ &gt; 0.</div>
+          </div>
+        </div>
+        <div class="proof-step" data-proof="2">
+          <div class="p-idx">Step 2<br><span style="font-weight:400; color:var(--muted);">Algebraic difference</span></div>
+          <div class="p-body">
+            Compute <span class="mvar">V</span>(<span class="mvar">x</span><sub>2</sub>) &minus; <span class="mvar">V</span>(<span class="mvar">x</span><sub>1</sub>) and factor out (<span class="mvar">x</span><sub>2</sub> &minus; <span class="mvar">x</span><sub>1</sub>) using difference of squares.
+            <div class="p-math">V(x₂) − V(x₁) = 0.075(x₂² − x₁²) + 1.25(x₂ − x₁) = (x₂ − x₁) [0.075(x₂ + x₁) + 1.25]</div>
+          </div>
+        </div>
+        <div class="proof-step" data-proof="3">
+          <div class="p-idx">Step 3<br><span style="font-weight:400; color:var(--muted);">Sign deduction</span></div>
+          <div class="p-body">
+            Check the sign of every factor in the product.
+            <div class="p-math">x₂ − x₁ &gt; 0,  0.075 &gt; 0,  x₂ + x₁ &gt; 0,  1.25 &gt; 0  ⇒  V(x₂) − V(x₁) &gt; 0  ⇒  V(x₁) &lt; V(x₂).</div>
+          </div>
+        </div>
+        <div class="proof-step" data-proof="4">
+          <div class="p-idx">Step 4<br><span style="font-weight:400; color:var(--muted);">Endpoint bounding</span></div>
+          <div class="p-body">
+            Because <span class="mvar">V</span> is strictly increasing on [0, <span class="mvar">x</span><sub>max</sub>], every input satisfies 0 &le; <span class="mvar">x</span> &le; <span class="mvar">x</span><sub>max</sub>, which preserves the inequality.
+            <div class="p-math">0 ≤ x ≤ x_max   ⇒   V(0) ≤ V(x) ≤ V(x_max)</div>
+          </div>
+        </div>
+        <div class="proof-step" data-proof="5">
+          <div class="p-idx">Step 5<br><span style="font-weight:400; color:var(--muted);">Exact conclusion</span></div>
+          <div class="p-body">
+            Substitute both exact endpoints: <span class="mvar">V</span>(0) = 100 m&sup3; and <span class="mvar">V</span>(<span class="mvar">x</span><sub>max</sub>) = 700.00 m&sup3; (exact at <span class="mvar">x</span><sub>max</sub> = (&minus;50 + &radic;290500)/6 &approx; 81.50 mm). Therefore, every valid rainfall input in [0, <span class="mvar">x</span><sub>max</sub>] maps to a physically valid reservoir volume in [100, 700] m&sup3;.<span class="qed">■</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 6: INTERACTIVE SIMULATOR ==================== -->
+  <section class="slide" data-slide="6" aria-label="Slide 6 Interactive Reservoir Simulator">
+    <div class="slide-head">
+      <h2 class="slide-title">Task (c): Interactive Reservoir &amp; Quadratic Graph Simulator</h2>
+      <div class="slide-tag">Rubric: 8 marks (graph &amp; pattern)</div>
+    </div>
+    <div class="slide-body" style="gap:12px;">
+      <!-- Control & Live Readout Bar -->
+      <div class="sim-bar">
+        <div class="slider-wrap">
+          <div class="slider-label-row">
+            <label for="rainSlider">Simulated rainfall input <span class="mvar">x</span></label>
+            <span class="num" id="sliderLabelVal">55.0 mm</span>
+          </div>
+          <input type="range" id="rainSlider" class="rain-slider" min="0" max="140" step="0.5" value="55">
+        </div>
+
+        <div class="preset-group" role="group" aria-label="Rainfall presets">
+          <button class="preset-btn" data-x="0">0 mm</button>
+          <button class="preset-btn is-active" data-x="55">55 mm</button>
+          <button class="preset-btn" data-x="81.5">81.50 mm</button>
+          <button class="preset-btn warn" data-x="140">140 mm</button>
+        </div>
+
+        <div class="telemetry-readout">
+          <div class="readout-item">
+            <div class="rl">Estimated V(x)</div>
+            <div class="rv safe" id="readVolume">395.63 m&sup3;</div>
+          </div>
+          <div class="readout-item">
+            <div class="rl">Capacity used</div>
+            <div class="rv safe" id="readPct">56.5%</div>
+          </div>
+          <div class="readout-item">
+            <div class="rl">Margin / surplus</div>
+            <div class="rv safe" id="readMargin">−304.38 m&sup3;</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dual SVG Telemetry Views -->
+      <div class="sim-canvas-grid">
+        <!-- Left: Cross-Section Reservoir Tank -->
+        <div class="tank-panel">
+          <div class="panel-title" style="margin-bottom:6px;">
+            <span>Reservoir cross-section</span>
+            <span class="status-pill" id="tankStatus">Safe storage</span>
+          </div>
+          <div class="sim-scene-strip" aria-label="Live reservoir state view">
+            <img id="simImgSafe" src="./reservoir_catchment_scene.jpg" alt="Calm catchment storage state" style="opacity:1;">
+            <img id="simImgOver" src="./reservoir_spillway_overflow.jpg" alt="Spillway overflow discharge state" style="opacity:0;">
+            <span class="sim-scene-badge" id="simSceneCap">Live state: Normal catchment inflow</span>
+          </div>
+          <div class="tank-svg-wrap">
+            <svg viewBox="0 0 300 370" id="tankSvg" role="img" aria-label="Animated reservoir water level tank">
+              <defs>
+                <clipPath id="tankClip">
+                  <rect x="64" y="34" width="164" height="304" rx="2"/>
+                </clipPath>
+              </defs>
+              <!-- Graduated elevation scale 0..1800 -->
+              <g id="tankScale" font-family="sans-serif" font-size="11" fill="#526577" text-anchor="end"></g>
+              <!-- Tank interior -->
+              <rect x="64" y="34" width="164" height="304" fill="#EFF4F7" stroke="#0D2238" stroke-width="2" rx="2"/>
+              <!-- Water column -->
+              <g clip-path="url(#tankClip)">
+                <rect id="waterRect" x="64" y="271" width="164" height="67" fill="#0E7C7B"/>
+                <line id="waterSurface" x1="64" y1="271" x2="228" y2="271" stroke="#FFFFFF" stroke-width="2" opacity="0.65"/>
+              </g>
+              <!-- Spillway overflow pipe chute (visible when overflowing) -->
+              <g id="overflowChute" opacity="0">
+                <rect x="228" y="213" width="46" height="10" fill="#C83E2B" opacity="0.85"/>
+                <path d="M 274 218 Q 288 232 288 338 L 274 338 Q 274 240 264 223 Z" fill="#C83E2B" opacity="0.85"/>
+                <text x="260" y="203" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#C83E2B" text-anchor="middle">Spillway</text>
+              </g>
+              <!-- 700 m³ crest line -->
+              <line x1="56" y1="219.8" x2="236" y2="219.8" stroke="#C83E2B" stroke-width="2" stroke-dasharray="6 4"/>
+              <text x="234" y="213" font-family="sans-serif" font-size="10" font-weight="700" fill="#C83E2B" opacity="0.9"></text>
+              <!-- Baseline 100 m³ -->
+              <line x1="64" y1="321.1" x2="228" y2="321.1" stroke="#FFFFFF" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>
+              <text x="146" y="332" font-family="sans-serif" font-size="10" fill="#FFFFFF" text-anchor="middle" opacity="0.88">Baseline 100 m³</text>
+              <!-- Dynamic readout inside or above water -->
+              <text id="tankCapLabel" x="146" y="213" font-family="sans-serif" font-size="11" font-weight="700" fill="#C83E2B" text-anchor="middle">700 m³ max safe crest</text>
+              <text id="tankCenterVol" x="146" y="308" font-family="sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">395.6 m³</text>
+              <!-- Base ground line -->
+              <line x1="48" y1="338" x2="290" y2="338" stroke="#0D2238" stroke-width="2.5"/>
+              <text x="146" y="357" font-family="sans-serif" font-size="11.5" fill="#526577" text-anchor="middle">Tank scale: 0 to 1,800 m³</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Right: Interactive SVG Parabola Graph -->
+        <div class="graph-panel">
+          <div class="panel-title" style="margin-bottom:6px;">
+            <span>Graph of <span class="mvar">V</span>(<span class="mvar">x</span>) = 0.075<span class="mvar">x</span>&sup2; + 1.25<span class="mvar">x</span> + 100</span>
+            <span class="num" style="font-size:12px; color:var(--slate);" id="graphCoordLabel">Cursor: (55.0 mm, 395.63 m³)</span>
+          </div>
+          <div class="graph-svg-wrap">
+            <svg viewBox="0 0 740 370" id="parabolaSvg" role="img" aria-label="Interactive quadratic graph with Table 1 observations and live cursor">
+              <!-- Populated cleanly by script -->
+              <g id="gGrid"></g>
+              <g id="gZones"></g>
+              <g id="gAxes"></g>
+              <g id="gCurve"></g>
+              <g id="gDataPts"></g>
+              <g id="gCursor">
+                <line id="curVLine" x1="0" y1="0" x2="0" y2="0" stroke="#B87409" stroke-width="1.4" stroke-dasharray="4 3"/>
+                <line id="curHLine" x1="0" y1="0" x2="0" y2="0" stroke="#B87409" stroke-width="1.4" stroke-dasharray="4 3"/>
+                <circle id="curHalo" cx="0" cy="0" r="11" fill="rgba(184,116,9,0.2)"/>
+                <circle id="curDot" cx="0" cy="0" r="5.5" fill="#0E7C7B" stroke="#FFFFFF" stroke-width="2"/>
+                <rect id="curBadgeBg" x="0" y="0" width="132" height="24" rx="4" fill="#0D2238"/>
+                <text id="curBadgeTxt" x="0" y="0" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle"></text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="pattern-strip">
+        <div class="pattern-note">
+          <strong>Shape &amp; algebraic vertex</strong>
+          Leading coefficient a = 0.075 &gt; 0 opens upward. Vertex sits at x = &minus;1.25 / 0.15 &approx; &minus;8.33 mm (outside the physical domain x &ge; 0).
+        </div>
+        <div class="pattern-note">
+          <strong>Accelerating runoff gain</strong>
+          Each +10 mm step yields a larger volume jump: +35 m&sup3; (10 to 20 mm), +125 m&sup3; (70 to 80 mm), and +200 m&sup3; (120 to 130 mm).
+        </div>
+        <div class="pattern-note">
+          <strong>700 m&sup3; threshold crossing</strong>
+          Observations 1–8 (10 to 80 mm) stay below capacity; Observations 9–13 (90 to 130 mm) cross into overflow past x &approx; 81.50 mm.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 7: PREDICTIONS ==================== -->
+  <section class="slide" data-slide="7" aria-label="Slide 7 Predictions">
+    <div class="slide-head">
+      <h2 class="slide-title">Task (d): Predictions &amp; Live Scenario Calculator</h2>
+      <div class="slide-tag">Rubric: 4 marks (unseen inputs &amp; interpretation)</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid-2">
+        <div class="panel panel-teal">
+          <img class="pred-banner" src="./reservoir_catchment_scene.jpg" alt="Calm reservoir catchment under 55 mm rainfall">
+          <div class="panel-title">
+            <span>Case 1: Interpolation (within safe range)</span>
+            <span class="status-pill">Safe storage</span>
+          </div>
+          <div style="font-size:13px; color:var(--muted);">Unseen input selected between Obs 5 (50 mm) and Obs 6 (60 mm): <strong style="color:var(--slate);">x = 55 mm</strong></div>
+          <div class="pred-card-val safe">395.63 m&sup3;</div>
+          <div class="math-block">
+            V(55) = 0.075(55)&sup2; + 1.25(55) + 100<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 0.075(3,025) + 68.75 + 100<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 226.875 + 68.75 + 100 = <strong>395.625 m&sup3;</strong>
+          </div>
+          <p style="font-size:13.5px; line-height:1.5; margin-top:10px; color:var(--ink);">
+            Uses <strong>56.5%</strong> of the 700 m&sup3; reservoir capacity, leaving <strong>304.38 m&sup3;</strong> of spare buffer. No spillway discharge is required under steady conditions.
+          </p>
+        </div>
+
+        <div class="panel panel-vermilion">
+          <img class="pred-banner" src="./reservoir_spillway_overflow.jpg" alt="Dam spillway discharging under 140 mm heavy storm">
+          <div class="panel-title">
+            <span>Case 2: Extrapolation (overflow stress check)</span>
+            <span class="status-pill overflow">Overflow alert</span>
+          </div>
+          <div style="font-size:13px; color:var(--muted);">Unseen input beyond Table 1 maximum (130 mm): <strong style="color:var(--slate);">x = 140 mm</strong></div>
+          <div class="pred-card-val over">1,745.00 m&sup3;</div>
+          <div class="math-block">
+            V(140) = 0.075(140)&sup2; + 1.25(140) + 100<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 0.075(19,600) + 175 + 100<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= 1,470 + 175 + 100 = <strong>1,745.00 m&sup3;</strong>
+          </div>
+          <p style="font-size:13.5px; line-height:1.5; margin-top:10px; color:var(--ink);">
+            Exceeds 700 m&sup3; capacity by <strong>1,045.00 m&sup3;</strong> (<strong>249.3%</strong> full). Demands urgent pre-release gate opening and downstream flood warning.
+          </p>
+        </div>
+      </div>
+
+      <!-- Live Custom Calculator -->
+      <div class="calc-strip">
+        <div>
+          <div style="font-size:14px; font-weight:700; color:var(--slate);">Test any unseen rainfall input</div>
+          <div class="calc-input-row">
+            <label for="calcInput" style="font-size:13px; color:var(--muted);">x =</label>
+            <input type="number" id="calcInput" class="calc-input" min="0" max="250" step="0.5" value="95">
+            <span style="font-size:13px; color:var(--slate); font-weight:600;">mm</span>
+          </div>
+          <div class="preset-group">
+            <button class="filter-btn" data-calc="25">25 mm</button>
+            <button class="filter-btn" data-calc="75">75 mm</button>
+            <button class="filter-btn" data-calc="95">95 mm</button>
+            <button class="filter-btn" data-calc="125">125 mm</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="calc-output-work" id="calcWork"></div>
+          <div style="margin-top:8px; font-size:13.5px; color:var(--ink);" id="calcInterp"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 8: LIMITATIONS & CONCLUSION ==================== -->
+  <section class="slide" data-slide="8" aria-label="Slide 8 Usefulness Limitations and Conclusion">
+    <div class="slide-head">
+      <h2 class="slide-title">Usefulness, Limitations &amp; Conclusion</h2>
+      <div class="slide-tag">Rubric: 5 marks (with APA references)</div>
+    </div>
+    <div class="slide-body">
+      <div class="dossier-grid">
+        <div class="dossier-card panel-teal">
+          <h3>Operational Usefulness</h3>
+          <p>Translates real-time rain-gauge telemetry into immediate storage-volume estimates without complex numerical simulation. Supports operators in scheduling intake gates, allocating spare flood-buffer headroom, and issuing early warnings well before the 81.50 mm threshold.</p>
+          <div class="dossier-meta">Decision speed: instant evaluation from one sensor input <span class="mvar">x</span></div>
+        </div>
+
+        <div class="dossier-card panel-slate">
+          <h3>Conclusion</h3>
+          <p>The derived quadratic model <span class="mvar">V</span>(<span class="mvar">x</span>) = 0.075<span class="mvar">x</span>&sup2; + 1.25<span class="mvar">x</span> + 100 reproduces every observation in Table 1 with zero residual error and is proven strictly increasing on [0, <span class="mvar">x</span><sub>max</sub>] &approx; [0, 81.50] mm. When paired with the 700 m&sup3; ceiling, it serves as a reliable short-term operational estimator.</p>
+          <div class="dossier-meta">Status: Validated for [100, 700] m&sup3; safe storage envelope</div>
+        </div>
+
+        <div class="dossier-card panel-vermilion">
+          <img class="lim-banner" src="./reservoir_spillway_overflow.jpg" alt="Spillway discharge dynamics omitted in cumulative model">
+          <h3>Limitation 1: No Outflow or Spillway Dynamics</h3>
+          <p>The equation assumes strictly cumulative storage with zero discharge, turbine release, or spillway overflow. Consequently, projected volumes above 700 m&sup3; (Table 1 Observations 9–13, plus extrapolation at 140 mm) represent uncontained inflow demand rather than physically held water.</p>
+          <div class="dossier-meta">Affected zone: <span class="mvar">x</span> &gt; 81.50 mm (Obs 9–13 show 820 to 1,530 m&sup3;)</div>
+        </div>
+
+        <div class="dossier-card panel-amber">
+          <h3>Limitation 2: Omitted Hydrological Factors</h3>
+          <p>Real catchment storage depends on variables excluded from this single-input model: surface evaporation, soil absorption and antecedent moisture, rainfall intensity versus duration, seasonal vegetation cover, and rain-gauge calibration drift.</p>
+          <div class="dossier-meta">Future upgrade: multivariable model adding evaporation &amp; outflow rate</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 9: REFERENCES & SPEAKER SPLIT ==================== -->
+  <section class="slide" data-slide="9" aria-label="Slide 9 References and Speaker Split">
+    <div class="slide-head">
+      <h2 class="slide-title">References (APA 7th Edition) &amp; Presentation Video Split</h2>
+      <div class="slide-tag">8–10 minute group recording plan (9.0 min target)</div>
+    </div>
+    <div class="slide-body">
+      <div class="panel panel-slate">
+        <div class="panel-title">References (APA 7th Edition)</div>
+        <div class="apa-list">
+          <div class="apa-item">Epp, S. S. (2019). <em>Discrete mathematics with applications</em> (5th ed.). Cengage Learning.</div>
+          <div class="apa-item">Rosen, K. H. (2019). <em>Discrete mathematics and its applications</em> (8th ed.). McGraw-Hill Education.</div>
+          <div class="apa-item">Universiti Kuala Lumpur Malaysian Institute of Information Technology. (2026). <em>IGB10403 Discrete Mathematics for IT: Assignment 1 — Mathematical Functions Applications</em> [Course handout].</div>
+        </div>
+      </div>
+
+      <div class="panel" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+          <div class="panel-title">
+            <span>4-Speaker video timeline (target 9.0 min — inside 8 to 10 min rubric window)</span>
+            <span class="num" style="font-size:12px; color:var(--teal); font-weight:700;">Total: 9 min 00 s</span>
+          </div>
+          <div class="speaker-bar-chart" aria-label="Proportional speaker time allocation">
+            <div class="sp-seg" style="width:27.8%; background:#0D2238;">Idris 2.5 min</div>
+            <div class="sp-seg" style="width:27.8%; background:#0E7C7B;">Syasya 2.5 min</div>
+            <div class="sp-seg" style="width:22.2%; background:#B87409;">Roshazne 2.0 min</div>
+            <div class="sp-seg" style="width:22.2%; background:#35506B;">Nureen 2.0 min</div>
+          </div>
+          <div class="speaker-rows">
+            <div class="sp-card" style="border-left:3px solid #0D2238;">
+              <div class="sp-name">1. Muhammad Idris Haris (5222611105) <span class="lead-tag" style="background:#0D2238; color:#FFFFFF; border-color:#0D2238;">Team Lead</span></div>
+              <div class="sp-time">0:00 – 2:30 (2.5 min) — Slides 1 to 3</div>
+              <div class="sp-scope">Introduces Scenario 1, variables and Table 1 flow, finite differences (Δ²V = 15), and simultaneous derivation of V(x).</div>
+            </div>
+            <div class="sp-card" style="border-left:3px solid #0E7C7B;">
+              <div class="sp-name">2. Syasya Syazwina (5222611156)</div>
+              <div class="sp-time">2:30 – 5:00 (2.5 min) — Slides 4 to 5</div>
+              <div class="sp-scope">Contrasts empirical vs. safe domain/range, solves exact root x_max, and walks through all 5 steps of the direct proof.</div>
+            </div>
+            <div class="sp-card" style="border-left:3px solid #B87409;">
+              <div class="sp-name">3. Roshazne Elia (5222610221)</div>
+              <div class="sp-time">5:00 – 7:00 (2.0 min) — Slides 6 to 7</div>
+              <div class="sp-scope">Demonstrates the live reservoir simulator from 55 mm to 140 mm, explains curvature and overflow, and computes predictions.</div>
+            </div>
+            <div class="sp-card" style="border-left:3px solid #35506B;">
+              <div class="sp-name">4. Nureen Adilea (5222610098)</div>
+              <div class="sp-time">7:00 – 9:00 (2.0 min) — Slides 8 to 9</div>
+              <div class="sp-scope">Presents operational usefulness, both limitations, conclusion, APA 7th references, and closing submission notes.</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px; font-size:12.5px; color:var(--muted); display:flex; justify-content:space-between; border-top:1px solid var(--line); padding-top:10px;">
+          <span>Submission checklist: Report PDF, Slides PDF, Video link (8–10 min), Peer Evaluation Form.</span>
+          <span class="num" style="font-weight:600; color:var(--slate);">Due: Friday, 1 January 2027, 11:59 PM</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="footer-meta">Group 1, Class L04 (T02) — UniKL MIIT &nbsp;|&nbsp; Use Arrow keys or 1–9 to navigate, F for fullscreen</div>
+  <div class="nav-group">
+    <button class="ctrl-btn" id="prevBtn" aria-label="Previous slide">Previous</button>
+    <span class="counter" id="slideCounter">1 / 9</span>
+    <button class="ctrl-btn primary" id="nextBtn" aria-label="Next slide">Next</button>
+    <button class="ctrl-btn" id="fsBtn" aria-label="Toggle fullscreen">Fullscreen</button>
+  </div>
+</footer>
+
+<script src="./gsap.min.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  // ====== EXACT VERIFIED DATA ======
+  const X_MAX = (-50 + Math.sqrt(290500)) / 6; // 81.496844...
+  const CAP = 700;
+  const V = (x) => 0.075 * x * x + 1.25 * x + 100;
+  const DATA = [
+    { obs: 1, x: 10, v: 120, d1: null, d2: null },
+    { obs: 2, x: 20, v: 155, d1: 35, d2: null },
+    { obs: 3, x: 30, v: 205, d1: 50, d2: 15 },
+    { obs: 4, x: 40, v: 270, d1: 65, d2: 15 },
+    { obs: 5, x: 50, v: 350, d1: 80, d2: 15 },
+    { obs: 6, x: 60, v: 445, d1: 95, d2: 15 },
+    { obs: 7, x: 70, v: 555, d1: 110, d2: 15 },
+    { obs: 8, x: 80, v: 680, d1: 125, d2: 15 },
+    { obs: 9, x: 90, v: 820, d1: 140, d2: 15 },
+    { obs: 10, x: 100, v: 975, d1: 155, d2: 15 },
+    { obs: 11, x: 110, v: 1145, d1: 170, d2: 15 },
+    { obs: 12, x: 120, v: 1330, d1: 185, d2: 15 },
+    { obs: 13, x: 130, v: 1530, d1: 200, d2: 15 }
+  ];
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}, text = "") => {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (text) node.textContent = text;
+    return node;
+  };
+  const fmt = (n, d = 2) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  // ====== BUILD COVER MINI CURVE ======
+  (function buildCoverMini() {
+    const pathEl = document.getElementById("coverMiniCurve");
+    const dotsEl = document.getElementById("coverMiniDots");
+    const sx = (x) => 38 + (x / 140) * 308;
+    const sy = (y) => 182 - (y / 1800) * 170;
+    let d = "";
+    for (let x = 0; x <= 140; x += 2) {
+      d += (x === 0 ? "M " : "L ") + sx(x).toFixed(1) + " " + sy(V(x)).toFixed(1) + " ";
+    }
+    pathEl.setAttribute("d", d.trim());
+    DATA.forEach((pt) => {
+      dotsEl.appendChild(el("circle", {
+        cx: sx(pt.x).toFixed(1),
+        cy: sy(pt.v).toFixed(1),
+        r: "3",
+        fill: pt.v > CAP ? "#E06D5D" : "#7AD1CE"
+      }));
+    });
+  })();
+
+  // ====== BUILD SLIDE 2 OBS STRIP ======
+  const obsStrip = document.getElementById("obsStrip");
+  DATA.forEach((pt) => {
+    const chip = document.createElement("div");
+    chip.className = "obs-chip " + (pt.v > CAP ? "over" : "safe");
+    chip.dataset.kind = pt.v > CAP ? "over" : "safe";
+    chip.innerHTML = `<div class="oi">#${pt.obs}</div><div class="ox">${pt.x}</div><div class="ov">${pt.v}</div>`;
+    obsStrip.appendChild(chip);
+  });
+  document.querySelectorAll("[data-obsfilter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-obsfilter]").forEach((b) => b.classList.remove("is-active"));
+      btn.classList.add("is-active");
+      const mode = btn.dataset.obsfilter;
+      obsStrip.querySelectorAll(".obs-chip").forEach((c) => {
+        c.classList.toggle("dimmed", mode !== "all" && c.dataset.kind !== mode);
+      });
+    });
+  });
+
+  // ====== BUILD SLIDE 3 TABLE 1 ======
+  const tbody = document.querySelector("#table1Body tbody");
+  DATA.forEach((pt) => {
+    const tr = document.createElement("tr");
+    if (pt.obs <= 3) tr.className = "row-pivot";
+    else if (pt.v > CAP) tr.className = "row-over";
+    tr.innerHTML = `
+      <td>${pt.obs}</td>
+      <td>${pt.x}</td>
+      <td>${pt.v.toLocaleString("en-US")}</td>
+      <td>${pt.d1 === null ? "—" : "+" + pt.d1}</td>
+      <td class="diff2">${pt.d2 === null ? "—" : pt.d2}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // ====== STEPPER HELPER (Derivation & Proof) ======
+  function bindStepper(containerSel, itemAttr, allId, prevId, nextId, count) {
+    let focused = 0; // 0 = show all
+    const items = Array.from(document.querySelectorAll(`${containerSel} [${itemAttr}]`));
+    const allBtn = document.getElementById(allId);
+    const apply = () => {
+      allBtn.classList.toggle("is-active", focused === 0);
+      items.forEach((node) => {
+        const idx = Number(node.getAttribute(itemAttr));
+        node.classList.toggle("is-focused", focused === idx);
+        node.classList.toggle("is-dimmed", focused !== 0 && focused !== idx);
+      });
+    };
+    items.forEach((node) => {
+      node.addEventListener("click", () => {
+        const idx = Number(node.getAttribute(itemAttr));
+        focused = (focused === idx) ? 0 : idx;
+        apply();
+      });
+    });
+    allBtn.addEventListener("click", () => { focused = 0; apply(); });
+    document.getElementById(prevId).addEventListener("click", () => {
+      focused = focused <= 1 ? count : focused - 1;
+      apply();
+    });
+    document.getElementById(nextId).addEventListener("click", () => {
+      focused = focused >= count ? 1 : focused + 1;
+      apply();
+    });
+    apply();
+  }
+  bindStepper("#derSteps", "data-der", "derShowAll", "derPrev", "derNext", 4);
+  bindStepper("#proofRail", "data-proof", "proofShowAll", "proofPrev", "proofNext", 5);
+
+  // ====== BUILD SLIDE 6 RESERVOIR TANK & INTERACTIVE PARABOLA ======
+  const tankScale = document.getElementById("tankScale");
+  const TANK_TOP = 34, TANK_BOT = 338, TANK_H = TANK_BOT - TANK_TOP, MAX_V_SCALE = 1800;
+  const volToY = (v) => TANK_BOT - Math.min(Math.max(v, 0), MAX_V_SCALE) / MAX_V_SCALE * TANK_H;
+  [0, 300, 600, 700, 900, 1200, 1500, 1800].forEach((val) => {
+    const yy = volToY(val);
+    if (val > 0) tankScale.appendChild(el("line", { x1: 56, y1: yy, x2: 64, y2: yy, stroke: val === 700 ? "#C83E2B" : "#8FA4B7", "stroke-width": val === 700 ? 1.8 : 1 }));
+    tankScale.appendChild(el("text", { x: val === 0 ? 44 : 52, y: yy + 4, fill: val === 700 ? "#C83E2B" : "#526577", "font-weight": val === 700 ? 700 : 400 }, val.toLocaleString("en-US")));
+  });
+
+  // Graph coordinate mapping (x: 0..145, v: 0..1800)
+  const GX0 = 66, GX1 = 716, GY0 = 24, GY1 = 326;
+  const gX = (x) => GX0 + (x / 145) * (GX1 - GX0);
+  const gY = (v) => GY1 - (v / 1800) * (GY1 - GY0);
+
+  const gGrid = document.getElementById("gGrid");
+  const gZones = document.getElementById("gZones");
+  const gAxes = document.getElementById("gAxes");
+  const gCurve = document.getElementById("gCurve");
+  const gDataPts = document.getElementById("gDataPts");
+
+  // Grid lines
+  for (let x = 0; x <= 140; x += 20) {
+    gGrid.appendChild(el("line", { x1: gX(x), y1: GY0, x2: gX(x), y2: GY1, stroke: "#E6EDF2", "stroke-width": 1 }));
+    gAxes.appendChild(el("text", { x: gX(x), y: GY1 + 19, "font-size": 11.5, fill: "#526577", "text-anchor": "middle" }, String(x)));
+  }
+  for (let v = 0; v <= 1800; v += 300) {
+    gGrid.appendChild(el("line", { x1: GX0, y1: gY(v), x2: GX1, y2: gY(v), stroke: "#E6EDF2", "stroke-width": 1 }));
+    gAxes.appendChild(el("text", { x: GX0 - 10, y: gY(v) + 4, "font-size": 11.5, fill: "#526577", "text-anchor": "end" }, v.toLocaleString("en-US")));
+  }
+
+  // Shaded safe operational region
+  gZones.appendChild(el("rect", {
+    x: gX(0), y: gY(CAP),
+    width: gX(X_MAX) - gX(0), height: gY(100) - gY(CAP),
+    fill: "rgba(14,124,123,0.11)"
+  }));
+  gZones.appendChild(el("text", {
+    x: gX(36), y: gY(615), "font-size": 11, "font-weight": 600, fill: "#0E7C7B", "text-anchor": "middle"
+  }, "Safe zone [0, 81.50] × [100, 700]"));
+
+  // Shaded overflow region
+  gZones.appendChild(el("rect", {
+    x: gX(X_MAX), y: GY0,
+    width: GX1 - gX(X_MAX), height: gY(CAP) - GY0,
+    fill: "rgba(200,62,43,0.06)"
+  }));
+  gZones.appendChild(el("text", {
+    x: gX(103), y: gY(1440), "font-size": 11, "font-weight": 600, fill: "#C83E2B", "text-anchor": "middle"
+  }, "Overflow above 700 m³"));
+
+  // Threshold dashed lines
+  gZones.appendChild(el("line", { x1: GX0, y1: gY(CAP), x2: GX1, y2: gY(CAP), stroke: "#C83E2B", "stroke-width": 1.6, "stroke-dasharray": "6 4" }));
+  gZones.appendChild(el("text", { x: GX1 - 4, y: gY(CAP) - 6, "font-size": 11, "font-weight": 700, fill: "#C83E2B", "text-anchor": "end" }, "700 m³ capacity"));
+  gZones.appendChild(el("line", { x1: gX(X_MAX), y1: gY(CAP), x2: gX(X_MAX), y2: GY1, stroke: "#0E7C7B", "stroke-width": 1.4, "stroke-dasharray": "5 4" }));
+  gAxes.appendChild(el("text", { x: gX(X_MAX) + 7, y: GY1 - 12, "font-size": 11, "font-weight": 700, fill: "#0E7C7B", "text-anchor": "start" }, "x_max ≈ 81.50 mm"));
+
+  // Axes frame & titles
+  gAxes.appendChild(el("line", { x1: GX0, y1: GY0, x2: GX0, y2: GY1, stroke: "#0D2238", "stroke-width": 1.8 }));
+  gAxes.appendChild(el("line", { x1: GX0, y1: GY1, x2: GX1, y2: GY1, stroke: "#0D2238", "stroke-width": 1.8 }));
+  gAxes.appendChild(el("text", { x: (GX0 + GX1) / 2, y: 363, "font-size": 12.5, "font-weight": 600, fill: "#0D2238", "text-anchor": "middle" }, "Rainfall amount x (mm)"));
+  gAxes.appendChild(el("text", { x: 18, y: (GY0 + GY1) / 2, "font-size": 12.5, "font-weight": 600, fill: "#0D2238", "text-anchor": "middle", transform: `rotate(-90 18 ${(GY0 + GY1) / 2})` }, "Stored volume V(x) (m³)"));
+
+  // Curve segments (safe teal + overflow vermilion)
+  let dSafe = "", dOver = "";
+  for (let x = 0; x <= X_MAX; x += 0.5) dSafe += (x === 0 ? "M " : "L ") + gX(x).toFixed(1) + " " + gY(V(x)).toFixed(1) + " ";
+  dSafe += "L " + gX(X_MAX).toFixed(1) + " " + gY(CAP).toFixed(1);
+  for (let x = X_MAX; x <= 142; x += 0.5) dOver += (x === X_MAX ? "M " : "L ") + gX(x).toFixed(1) + " " + gY(V(x)).toFixed(1) + " ";
+  gCurve.appendChild(el("path", { d: dSafe.trim(), fill: "none", stroke: "#0E7C7B", "stroke-width": 2.8 }));
+  gCurve.appendChild(el("path", { d: dOver.trim(), fill: "none", stroke: "#C83E2B", "stroke-width": 2.8 }));
+
+  // 13 observation dots
+  DATA.forEach((pt) => {
+    const c = el("circle", {
+      cx: gX(pt.x).toFixed(1), cy: gY(pt.v).toFixed(1), r: "4",
+      fill: pt.v > CAP ? "#C83E2B" : "#0E7C7B", stroke: "#FFFFFF", "stroke-width": 1.3
+    });
+    const t = el("title", {}, `Obs ${pt.obs}: (${pt.x} mm, ${pt.v} m³)`);
+    c.appendChild(t);
+    gDataPts.appendChild(c);
+  });
+
+  // Live Simulator Updater
+  const rainSlider = document.getElementById("rainSlider");
+  const sliderLabelVal = document.getElementById("sliderLabelVal");
+  const readVolume = document.getElementById("readVolume");
+  const readPct = document.getElementById("readPct");
+  const readMargin = document.getElementById("readMargin");
+  const tankStatus = document.getElementById("tankStatus");
+  const waterRect = document.getElementById("waterRect");
+  const waterSurface = document.getElementById("waterSurface");
+  const overflowChute = document.getElementById("overflowChute");
+  const tankCenterVol = document.getElementById("tankCenterVol");
+  const graphCoordLabel = document.getElementById("graphCoordLabel");
+  const curVLine = document.getElementById("curVLine");
+  const curHLine = document.getElementById("curHLine");
+  const curHalo = document.getElementById("curHalo");
+  const curDot = document.getElementById("curDot");
+  const curBadgeBg = document.getElementById("curBadgeBg");
+  const curBadgeTxt = document.getElementById("curBadgeTxt");
+  const presetBtns = document.querySelectorAll(".preset-btn");
+
+  const simState = { x: 55 };
+  let simTween = null;
+
+  function renderSim(x) {
+    const v = V(x);
+    const pct = (v / CAP) * 100;
+    const diff = v - CAP;
+    const isOver = v > CAP + 0.05;
+    const color = isOver ? "#C83E2B" : "#0E7C7B";
+
+    sliderLabelVal.textContent = `${fmt(x, x === X_MAX ? 2 : 1)} mm`;
+    readVolume.textContent = `${fmt(v)} m³`;
+    readPct.textContent = `${fmt(pct, 1)}%`;
+    readMargin.textContent = `${diff > 0 ? "+" : ""}${fmt(diff)} m³`;
+    [readVolume, readPct, readMargin].forEach((n) => {
+      n.classList.toggle("safe", !isOver);
+      n.classList.toggle("over", isOver);
+    });
+
+    tankStatus.textContent = isOver ? "Spillway overflow" : "Safe storage";
+    tankStatus.classList.toggle("overflow", isOver);
+    const imgSafe = document.getElementById("simImgSafe");
+    const imgOver = document.getElementById("simImgOver");
+    const simCap = document.getElementById("simSceneCap");
+    if (imgSafe && imgOver && simCap) {
+      imgSafe.style.opacity = isOver ? "0" : "1";
+      imgOver.style.opacity = isOver ? "1" : "0";
+      simCap.textContent = isOver ? "Live state: Active spillway discharge" : "Live state: Normal catchment inflow";
+      simCap.style.background = isOver ? "rgba(200,62,43,0.9)" : "rgba(13,34,56,0.84)";
+    }
+
+    // Tank water height
+    const topY = volToY(v);
+    const h = Math.max(0, TANK_BOT - topY);
+    waterRect.setAttribute("y", topY.toFixed(1));
+    waterRect.setAttribute("height", h.toFixed(1));
+    waterRect.setAttribute("fill", color);
+    waterSurface.setAttribute("y1", topY.toFixed(1));
+    waterSurface.setAttribute("y2", topY.toFixed(1));
+    overflowChute.setAttribute("opacity", isOver ? "1" : "0");
+
+    tankCenterVol.textContent = `${fmt(v, 1)} m³`;
+    const lblY = h > 54 ? (topY + h / 2 + 5) : (topY - 8);
+    tankCenterVol.setAttribute("y", lblY.toFixed(1));
+    tankCenterVol.setAttribute("fill", h > 54 ? "#FFFFFF" : color);
+
+    // Graph cursor
+    const cx = gX(x), cy = gY(v);
+    graphCoordLabel.textContent = `Cursor: (${fmt(x, 1)} mm, ${fmt(v)} m³)`;
+    curVLine.setAttribute("x1", cx); curVLine.setAttribute("y1", cy);
+    curVLine.setAttribute("x2", cx); curVLine.setAttribute("y2", GY1);
+    curHLine.setAttribute("x1", GX0); curHLine.setAttribute("y1", cy);
+    curHLine.setAttribute("x2", cx); curHLine.setAttribute("y2", cy);
+    curHalo.setAttribute("cx", cx); curHalo.setAttribute("cy", cy);
+    curDot.setAttribute("cx", cx); curDot.setAttribute("cy", cy);
+    curDot.setAttribute("fill", color);
+
+    const badgeTxt = `(${fmt(x, 1)}, ${fmt(v, 1)})`;
+    const bw = 122, bh = 22;
+    let bx = cx - bw / 2;
+    if (bx < GX0 + 4) bx = GX0 + 4;
+    if (bx + bw > GX1 - 4) bx = GX1 - bw - 4;
+    let by = cy - 34;
+    if (by < GY0 + 4) by = cy + 14;
+    curBadgeBg.setAttribute("x", bx.toFixed(1));
+    curBadgeBg.setAttribute("y", by.toFixed(1));
+    curBadgeBg.setAttribute("width", bw);
+    curBadgeBg.setAttribute("height", bh);
+    curBadgeBg.setAttribute("fill", isOver ? "#C83E2B" : "#0D2238");
+    curBadgeTxt.setAttribute("x", (bx + bw / 2).toFixed(1));
+    curBadgeTxt.setAttribute("y", (by + 15).toFixed(1));
+    curBadgeTxt.textContent = badgeTxt;
+
+    presetBtns.forEach((b) => {
+      b.classList.toggle("is-active", Math.abs(Number(b.dataset.x) - x) < 0.2);
+    });
+  }
+
+  function setSimX(targetX, animate = true) {
+    const clamped = Math.min(Math.max(targetX, 0), 140);
+    rainSlider.value = String(clamped);
+    if (simTween) simTween.kill();
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!animate || reduce || typeof gsap === "undefined") {
+      simState.x = clamped;
+      renderSim(clamped);
+      return;
+    }
+    simTween = gsap.to(simState, {
+      x: clamped,
+      duration: 0.35,
+      ease: "power3.out",
+      onUpdate: () => renderSim(simState.x)
+    });
+  }
+
+  rainSlider.addEventListener("input", () => {
+    if (simTween) simTween.kill();
+    simState.x = Number(rainSlider.value);
+    renderSim(simState.x);
+  });
+  presetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => setSimX(Number(btn.dataset.x), true));
+  });
+  renderSim(55);
+
+  // ====== SLIDE 7 LIVE PREDICTION CALCULATOR ======
+  const calcInput = document.getElementById("calcInput");
+  const calcWork = document.getElementById("calcWork");
+  const calcInterp = document.getElementById("calcInterp");
+  function updateCalc() {
+    let x = parseFloat(calcInput.value);
+    if (Number.isNaN(x) || x < 0) x = 0;
+    if (x > 250) x = 250;
+    const t1 = 0.075 * x * x;
+    const t2 = 1.25 * x;
+    const total = t1 + t2 + 100;
+    const pct = (total / CAP) * 100;
+    const isOver = total > CAP + 0.05;
+    const kind = x < 10 ? "Lower extrapolation" : (x <= 130 ? "Interpolation within Table 1 range" : "Upper extrapolation beyond Table 1");
+    calcWork.innerHTML =
+      `V(${fmt(x, 1)}) = 0.075(${fmt(x, 1)})² + 1.25(${fmt(x, 1)}) + 100 = ${fmt(t1, 3)} + ${fmt(t2, 2)} + 100 = <strong style="color:${isOver ? "#C83E2B" : "#0E7C7B"}">${fmt(total)} m³</strong>`;
+    calcInterp.innerHTML = isOver
+      ? `${kind}. Reaches <strong>${fmt(pct, 1)}%</strong> of capacity — <strong style="color:#C83E2B;">+${fmt(total - CAP)} m³ overflow</strong>; activate spillway release.`
+      : `${kind}. Reaches <strong>${fmt(pct, 1)}%</strong> of capacity — <strong style="color:#0E7C7B;">${fmt(CAP - total)} m³ headroom remaining</strong> within safe bounds.`;
+  }
+  calcInput.addEventListener("input", updateCalc);
+  document.querySelectorAll("[data-calc]").forEach((b) => {
+    b.addEventListener("click", () => {
+      calcInput.value = b.dataset.calc;
+      updateCalc();
+    });
+  });
+  updateCalc();
+
+  // ====== SLIDE NAVIGATION & MOTION DOCTRINE (LEFT CURRENT) ======
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const tabBtns = Array.from(document.querySelectorAll(".tab-btn"));
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const counter = document.getElementById("slideCounter");
+  const progressFill = document.getElementById("progressFill");
+  const totalSlides = slides.length;
+  let current = 1;
+  let animating = false;
+  let reduceMotion = false;
+
+  if (typeof gsap !== "undefined") {
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: reduce)", () => {
+      reduceMotion = true;
+      return () => { reduceMotion = false; };
+    });
+  }
+
+  function updateChrome(n) {
+    counter.textContent = `${n} / ${totalSlides}`;
+    prevBtn.disabled = n === 1;
+    nextBtn.disabled = n === totalSlides;
+    tabBtns.forEach((t) => {
+      t.setAttribute("aria-selected", String(Number(t.dataset.go) === n));
+    });
+    if (typeof gsap !== "undefined" && !reduceMotion) {
+      gsap.to(progressFill, { scaleX: n / totalSlides, duration: 0.35, ease: "power3.out" });
+    } else {
+      progressFill.style.transform = `scaleX(${n / totalSlides})`;
+    }
+  }
+
+  function goTo(target, { isInitial = false } = {}) {
+    const nextIdx = Math.min(Math.max(target, 1), totalSlides);
+    if (!isInitial && (nextIdx === current || animating)) return;
+
+    const outgoing = slides[current - 1];
+    const incoming = slides[nextIdx - 1];
+    const dir = nextIdx >= current ? 1 : -1;
+
+    current = nextIdx;
+    updateChrome(current);
+
+    if (isInitial || reduceMotion || typeof gsap === "undefined") {
+      slides.forEach((s, i) => {
+        s.classList.toggle("is-active", i === nextIdx - 1);
+        if (typeof gsap !== "undefined") {
+          gsap.set(s, { autoAlpha: i === nextIdx - 1 ? 1 : 0, xPercent: 0 });
+        } else {
+          s.style.opacity = i === nextIdx - 1 ? "1" : "0";
+          s.style.visibility = i === nextIdx - 1 ? "visible" : "hidden";
+        }
+      });
+      return;
+    }
+
+    animating = true;
+    const tl = gsap.timeline({
+      onComplete: () => {
+        outgoing.classList.remove("is-active");
+        gsap.set(outgoing, { xPercent: 0 });
+        animating = false;
+      }
+    });
+    tl.to(outgoing, {
+      xPercent: -18 * dir,
+      autoAlpha: 0,
+      duration: 0.24,
+      ease: "power4.in"
+    }, 0)
+    .call(() => {
+      incoming.classList.add("is-active");
+    }, null, 0.20)
+    .fromTo(incoming,
+      { xPercent: 18 * dir, autoAlpha: 0 },
+      { xPercent: 0, autoAlpha: 1, duration: 0.34, ease: "power4.out", clearProps: "transform" },
+      0.20
+    );
+  }
+
+  prevBtn.addEventListener("click", () => goTo(current - 1));
+  nextBtn.addEventListener("click", () => goTo(current + 1));
+  tabBtns.forEach((t) => t.addEventListener("click", () => goTo(Number(t.dataset.go))));
+
+  document.getElementById("fsBtn").addEventListener("click", () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+    if (tag === "input" || tag === "textarea") {
+      if (e.key === "Escape") e.target.blur();
+      return;
+    }
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); goTo(current + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goTo(current - 1); }
+    else if (e.key === "Home") { e.preventDefault(); goTo(1); }
+    else if (e.key === "End") { e.preventDefault(); goTo(totalSlides); }
+    else if (e.key === "f" || e.key === "F") { document.getElementById("fsBtn").click(); }
+    else if (/^[1-9]$/.test(e.key)) { goTo(Number(e.key)); }
+  });
+
+  // URL hash deep-linking: #slide=6&x=140
+  function applyHash() {
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const initSlide = parseInt(params.get("slide") || "1", 10);
+    if (params.has("x")) {
+      const px = parseFloat(params.get("x"));
+      if (!Number.isNaN(px)) setSimX(px, false);
+    }
+    goTo(Number.isNaN(initSlide) ? 1 : initSlide, { isInitial: true });
+  }
+  window.addEventListener("hashchange", applyHash);
+  applyHash();
+})();
+</script>
+</body>
+</html>
