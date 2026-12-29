@@ -4,6 +4,7 @@
 
 - **Institution:** Universiti Kuala Lumpur — Malaysian Institute of Information Technology (UniKL MIIT)
 - **Course:** IGB10403 Discrete Mathematics for IT (October 2026 Semester)
+- **Lecturer:** Madam Norhatta Mohd
 - **Course Leader:** Muhammad Fadil Zaidi
 - **Class / Group:** Group 1 · Class L04 (T02)
 - **Submission Deadline:** Friday, 1 January 2027 (11:59 PM)
