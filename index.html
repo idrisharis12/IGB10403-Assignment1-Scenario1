@@ -780,6 +780,22 @@
     color: var(--slate);
     font-variant-numeric: tabular-nums;
   }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 3px;
+    line-height: 1.15;
+    font-size: 12.5px;
+  }
+  .frac .num {
+    border-bottom: 1px solid currentColor;
+    padding: 0 4px 2px;
+  }
+  .frac .den {
+    padding: 2px 4px 0;
+  }
   .kpi-row {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -1382,8 +1398,10 @@
             </div>
             <div class="der-steps" id="derSteps">
               <div class="der-step" data-der="1">
-                <div class="st-head">Step 1: Set up simultaneous equations from (10, 120), (20, 155), (30, 205)</div>
+                <div class="st-head">Step 1: General form &amp; simultaneous equations from (10, 120), (20, 155), (30, 205)</div>
                 <div class="st-math">
+                  General quadratic form: V(x) = ax&sup2; + bx + c<br>
+                  Finite differences: &Delta;V = V(x<sub>i+1</sub>) &minus; V(x<sub>i</sub>), &nbsp;&Delta;&sup2;V = &Delta;V<sub>i+1</sub> &minus; &Delta;V<sub>i</sub><br>
                   (1) 100a + 10b + c = 120<br>
                   (2) 400a + 20b + c = 155<br>
                   (3) 900a + 30b + c = 205
@@ -1487,9 +1505,9 @@
             <div class="math-block">
               0.075x² + 1.25x + 100 = 700<br>
               0.075x² + 1.25x − 600 = 0<br>
-              Multiply by 40: &nbsp;3x² + 50x − 24000 = 0<br><br>
-              x = (−50 ± √(50² − 4(3)(−24000))) / 6<br>
-              x = (−50 ± √290500) / 6<br><br>
+              Multiply by 40: &nbsp;3x² + 50x − 24000 = 0 &nbsp;(a = 3, b = 50, c = −24000)<br><br>
+              Quadratic formula: &nbsp;x = <span class="frac"><span class="num">&minus;b &plusmn; &radic;(b&sup2; &minus; 4ac)</span><span class="den">2a</span></span><br>
+              x = (−50 ± √(50² − 4(3)(−24000))) / (2 · 3) = (−50 ± √290500) / 6<br><br>
               x_max = (−50 + √290500) / 6 ≈ <strong>81.4968 ≈ 81.50 mm</strong>
             </div>
           </div>
@@ -1558,7 +1576,7 @@
         <div class="proof-step" data-proof="2">
           <div class="p-idx">Step 2<br><span style="font-weight:400; color:var(--muted);">Algebraic difference</span></div>
           <div class="p-body">
-            Compute <span class="mvar">V</span>(<span class="mvar">x</span><sub>2</sub>) &minus; <span class="mvar">V</span>(<span class="mvar">x</span><sub>1</sub>) and factor out (<span class="mvar">x</span><sub>2</sub> &minus; <span class="mvar">x</span><sub>1</sub>) using difference of squares.
+            Compute <span class="mvar">V</span>(<span class="mvar">x</span><sub>2</sub>) &minus; <span class="mvar">V</span>(<span class="mvar">x</span><sub>1</sub>) and factor out (<span class="mvar">x</span><sub>2</sub> &minus; <span class="mvar">x</span><sub>1</sub>) using difference of squares: <code>a² − b² = (a − b)(a + b)</code>.
             <div class="p-math">V(x₂) − V(x₁) = 0.075(x₂² − x₁²) + 1.25(x₂ − x₁) = (x₂ − x₁) [0.075(x₂ + x₁) + 1.25]</div>
           </div>
         </div>
@@ -1707,11 +1725,11 @@
       <div class="pattern-strip">
         <div class="pattern-note">
           <strong>Shape &amp; algebraic vertex</strong>
-          Leading coefficient a = 0.075 &gt; 0 opens upward. Vertex sits at x = &minus;1.25 / 0.15 &approx; &minus;8.33 mm (outside the physical domain x &ge; 0).
+          Leading coefficient a = 0.075 &gt; 0 opens upward. Vertex formula: x<sub>v</sub> = &minus;b / (2a) = &minus;1.25 / (2 &times; 0.075) &approx; &minus;8.33 mm (outside x &ge; 0).
         </div>
         <div class="pattern-note">
           <strong>Accelerating runoff gain</strong>
-          Each +10 mm step yields a larger volume jump: +35 m&sup3; (10 to 20 mm), +125 m&sup3; (70 to 80 mm), and +200 m&sup3; (120 to 130 mm).
+          Step change &Delta;V = V(x + 10) &minus; V(x) grows: +35 m&sup3; (10 to 20 mm), +125 m&sup3; (70 to 80 mm), and +200 m&sup3; (120 to 130 mm).
         </div>
         <div class="pattern-note">
           <strong>700 m&sup3; threshold crossing</strong>
@@ -1739,7 +1757,9 @@
           <div class="pred-card-val safe">395.63 m&sup3;</div>
           <div class="cap-meter"><div class="cap-meter-fill" style="width:56.5%; background:var(--teal);">56.5% Capacity</div></div>
           <div class="math-block">
-            V(55) = 0.075(55)&sup2; + 1.25(55) + 100 = 226.875 + 68.75 + 100 = <strong>395.625 m&sup3;</strong>
+            Formula: V(x) = 0.075x&sup2; + 1.25x + 100 &nbsp;|&nbsp; % Cap = (V(x) / 700) &times; 100%<br>
+            V(55) = 0.075(55)&sup2; + 1.25(55) + 100 = 226.875 + 68.75 + 100 = <strong>395.625 m&sup3;</strong><br>
+            Buffer = 700 &minus; V(55) = <strong>304.38 m&sup3;</strong> (56.5% cap)
           </div>
           <p style="font-size:13px; margin-top:8px; color:var(--ink);">
             Leaves <strong>304.38 m&sup3;</strong> headroom — safe normal operation.
@@ -1756,7 +1776,9 @@
           <div class="pred-card-val over">1,745.00 m&sup3;</div>
           <div class="cap-meter"><div class="cap-meter-fill" style="width:100%; background:var(--vermilion);">249.3% Capacity (+1,045.00 m³ Overflow)</div></div>
           <div class="math-block">
-            V(140) = 0.075(140)&sup2; + 1.25(140) + 100 = 1,470 + 175 + 100 = <strong>1,745.00 m&sup3;</strong>
+            Formula: V(x) = 0.075x&sup2; + 1.25x + 100 &nbsp;|&nbsp; % Cap = (V(x) / 700) &times; 100%<br>
+            V(140) = 0.075(140)&sup2; + 1.25(140) + 100 = 1,470 + 175 + 100 = <strong>1,745.00 m&sup3;</strong><br>
+            Overflow = V(140) &minus; 700 = <strong>+1,045.00 m&sup3;</strong> (249.3% cap)
           </div>
           <p style="font-size:13px; margin-top:8px; color:var(--ink);">
             Demands urgent pre-release gate opening &amp; flood warning.
